@@ -1,0 +1,1804 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09110E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Craque FC — Fantasy Multiplayer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #050A08; color: #F8FAFC; overscroll-behavior-y: none; }
+    .pitch-bg {
+      background-color: #0B452A;
+      background-image: repeating-linear-gradient(0deg, rgba(16,185,129,0.13) 0px, rgba(16,185,129,0.13) 28px, transparent 28px, transparent 56px);
+    }
+    .podium-bg { background: radial-gradient(circle at 50% 0%, rgba(250,204,21,0.15), rgba(17,28,23,0.98) 70%); }
+    .splash-bg {
+      background: radial-gradient(circle at 50% 34%, rgba(16,185,129,0.28), transparent 58%),
+                  radial-gradient(circle at 50% 68%, rgba(250,204,21,0.12), transparent 55%), #09110E;
+    }
+    @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes splashPop { 0% { transform: scale(0.84) translateY(12px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+    @keyframes splashBar { 0% { width: 0%; } 100% { width: 100%; } }
+    .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+    .animate-splash-pop { animation: splashPop 0.55s cubic-bezier(0.22,1,0.36,1) forwards; }
+    .animate-splash-bar { animation: splashBar 2.6s linear forwards; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    select option { background-color: #111C17; color: #F8FAFC; }
+    input[type="color"] { -webkit-appearance: none; border: none; padding: 0; background: transparent; cursor: pointer; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: 2px solid #182922; border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#10B981]/30 selection:text-white">
+  <div id="app" class="max-w-[460px] mx-auto min-h-screen bg-[#09110E] sm:border-x sm:border-[#182922] shadow-2xl relative flex flex-col">
+
+    <!-- LOADING INICIAL -->
+    <div id="loading-screen" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-[#111C17] border border-[#10B981]/40 flex items-center justify-center text-3xl animate-pulse">⚽</div>
+      <div>
+        <h1 class="text-lg font-black text-[#F8FAFC]">Craque FC</h1>
+        <p id="loading-status" class="text-xs text-[#94A3B8] mt-1">Iniciando aplicativo...</p>
+      </div>
+    </div>
+
+    <!-- CAPA DE ABERTURA (~2.6s) -->
+    <div id="splash-screen" onclick="dismissSplash()" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-[#050A08]/95 transition-opacity duration-500 cursor-pointer">
+      <div id="splash-content" class="w-full max-w-[460px] h-full splash-bg sm:border-x sm:border-[#182922] flex flex-col items-center justify-between p-8 text-center select-none"></div>
+    </div>
+
+    <!-- SHELL PRINCIPAL -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col">
+      <header class="sticky top-0 z-30 bg-[#09110E]/95 backdrop-blur-md border-b border-[#182922]">
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="openClubEditorModal()" id="header-shield" class="shrink-0 hover:scale-105 transition" title="Editar Clube"></button>
+            <div class="min-w-0">
+              <h1 id="header-team-name" class="font-extrabold text-sm text-[#F8FAFC] truncate">Craque FC</h1>
+              <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span id="header-round-badge" class="px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] text-[10px] font-extrabold">Rodada 1</span>
+                <span id="header-market-badge" class="px-2 py-0.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/25 text-[#10B981] text-[9px] font-extrabold">Aberto</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openManagerEntry()" class="px-2.5 py-1.5 rounded-xl bg-[#111C17] border border-[#FACC15]/40 hover:border-[#FACC15] text-[#FACC15] text-[10px] font-extrabold flex items-center gap-1 transition">
+              <span>👑</span><span>Gerente</span>
+            </button>
+            <div class="text-right bg-[#111C17] border border-[#182922] rounded-xl px-2.5 py-1">
+              <p class="text-[8px] uppercase tracking-wider text-[#94A3B8] font-bold">Patrimônio</p>
+              <p id="header-patrimony" class="text-xs font-extrabold text-[#FACC15]">C$ 100.00</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 overflow-x-hidden pb-20"></main>
+
+      <!-- NAVEGAÇÃO INFERIOR (5 ABAS) -->
+      <nav id="app-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] bg-[#111C17]/95 backdrop-blur-md border-t border-[#182922] z-30">
+        <div class="grid grid-cols-5 h-16">
+          <button onclick="switchTab('inicio')" id="nav-inicio" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#10B981] font-bold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="text-[10px]">Início</span>
+          </button>
+          <button onclick="switchTab('escalacao')" id="nav-escalacao" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#94A3B8] font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 17h18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v18"/></svg>
+            <span class="text-[10px]">Escalação</span>
+          </button>
+          <button onclick="switchTab('mercado')" id="nav-mercado" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#94A3B8] font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span class="text-[10px]">Mercado</span>
+          </button>
+          <button onclick="switchTab('ligas')" id="nav-ligas" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#94A3B8] font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5.5-9.5a5.5 5.5 0 1111 0c0 2.5-2 4.5-5.5 5.5-3.5-1-5.5-3-5.5-5.5zM5 6H3v3a3 3 0 003 3m13-6h2v3a3 3 0 01-3 3"/></svg>
+            <span class="text-[10px]">Ligas</span>
+          </button>
+          <button onclick="switchTab('historico')" id="nav-historico" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#94A3B8] font-medium transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span class="text-[10px]">Histórico</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- ONBOARDING: CRIAR CLUBE -->
+    <div id="onboarding-screen" class="hidden flex-1 flex flex-col bg-[#09110E]"></div>
+
+    <!-- AUTENTICAÇÃO: ENTRAR / CADASTRAR / ESQUECI -->
+    <div id="auth-screen" class="hidden flex-1 flex flex-col bg-[#09110E]"></div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92%] w-max px-4 py-2.5 rounded-full text-xs font-extrabold shadow-2xl border transition-all"></div>
+
+    <!-- MODAL ROOT -->
+    <div id="modal-root" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-[3px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modal-box" class="w-full max-w-[440px] bg-[#111C17] border border-[#182922] rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    /* =========================================================================
+       1. CONSTANTES, ELENCOS (8 CLUBES = 104 ATLETAS) E UTILITÁRIOS
+       ========================================================================= */
+    const MANAGER_PIN = '2026';
+    const LOCAL_DB_KEY = 'craque_fc_db_v3';
+    const SESSION_KEY = 'craque_fc_session_v3';
+    const LAST_EMAIL_KEY = 'craque_fc_last_email_v3';
+
+    const MARKET_CLUBS = [
+      { id: 'FLA', name: 'Flamengo',      primary: '#C8102E', secondary: '#111111' },
+      { id: 'PAL', name: 'Palmeiras',     primary: '#006437', secondary: '#FFFFFF' },
+      { id: 'BOT', name: 'Botafogo',      primary: '#18181B', secondary: '#E2E8F0' },
+      { id: 'SAO', name: 'São Paulo',     primary: '#DC2626', secondary: '#111111' },
+      { id: 'CAM', name: 'Atlético-MG',   primary: '#171717', secondary: '#CBD5E1' },
+      { id: 'INT', name: 'Internacional', primary: '#B91C1C', secondary: '#FFFFFF' },
+      { id: 'FOR', name: 'Fortaleza',     primary: '#1D4ED8', secondary: '#DC2626' },
+      { id: 'BAH', name: 'Bahia',         primary: '#2563EB', secondary: '#DC2626' }
+    ];
+
+    const FAVORITE_TEAMS = [
+      'Flamengo', 'Palmeiras', 'Botafogo', 'São Paulo', 'Atlético-MG',
+      'Internacional', 'Fortaleza', 'Bahia', 'Corinthians', 'Fluminense',
+      'Vasco', 'Grêmio', 'Cruzeiro', 'Athletico-PR', 'Santos',
+      'Red Bull Bragantino', 'Vitória', 'Juventude', 'Ceará', 'Sport', 'Outro'
+    ];
+
+    const FORMATIONS = {
+      '4-3-3': { GOL: 1, LAT: 2, ZAG: 2, MEI: 3, ATA: 3 },
+      '4-4-2': { GOL: 1, LAT: 2, ZAG: 2, MEI: 4, ATA: 2 },
+      '3-5-2': { GOL: 1, LAT: 0, ZAG: 3, MEI: 5, ATA: 2 },
+      '3-4-3': { GOL: 1, LAT: 0, ZAG: 3, MEI: 4, ATA: 3 },
+      '4-5-1': { GOL: 1, LAT: 2, ZAG: 2, MEI: 5, ATA: 1 }
+    };
+
+    const BENCH_POSITIONS = ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA'];
+
+    const STATUS_META = {
+      PROVAVEL:  { label: 'Provável',  icon: '✓', color: 'text-[#10B981]', bg: 'bg-[#10B981]/15', border: 'border-[#10B981]/35', dot: 'bg-[#10B981]' },
+      DUVIDA:    { label: 'Dúvida',    icon: '?', color: 'text-[#FACC15]', bg: 'bg-[#FACC15]/15', border: 'border-[#FACC15]/35', dot: 'bg-[#FACC15]' },
+      SUSPENSO:  { label: 'Suspenso',  icon: '!', color: 'text-[#EF4444]', bg: 'bg-[#EF4444]/15', border: 'border-[#EF4444]/35', dot: 'bg-[#EF4444]' },
+      LESIONADO: { label: 'Lesionado', icon: '+', color: 'text-[#EF4444]', bg: 'bg-[#EF4444]/15', border: 'border-[#EF4444]/35', dot: 'bg-[#EF4444]' }
+    };
+
+    const CREST_SHAPES = [
+      { id: 'classic', label: 'Clássico' }, { id: 'square', label: 'Quadrado' },
+      { id: 'round', label: 'Redondo' },    { id: 'pointed', label: 'Pontiagudo' },
+      { id: 'diamond', label: 'Diamante' }, { id: 'hex', label: 'Hexágono' }
+    ];
+    const CREST_PATTERNS = [
+      { id: 'solid', label: 'Liso' },       { id: 'stripes', label: 'Listrado' },
+      { id: 'check', label: 'Quadriculado' },{ id: 'diag', label: 'Diagonal' },
+      { id: 'half', label: 'Bipartido' },   { id: 'border', label: 'Borda Dupla' }
+    ];
+    const CREST_SYMBOLS = [
+      { id: 'star', label: '★' }, { id: 'ball', label: '⚽' }, { id: 'crown', label: '♛' },
+      { id: 'bolt', label: '⚡' }, { id: 'shield', label: '✦' }, { id: 'none', label: '—' }
+    ];
+    const JERSEY_STYLES = [
+      { id: 'solid', label: 'Lisa' },       { id: 'stripes', label: 'Listrada' },
+      { id: 'hoop', label: 'Faixa Horiz.' },{ id: 'sash', label: 'Diagonal' },
+      { id: 'half', label: 'Bipartida' },   { id: 'check', label: 'Quadriculada' }
+    ];
+    const QUICK_COLORS = ['#10B981', '#FACC15', '#09110E', '#FFFFFF', '#DC2626', '#2563EB', '#7C3AED', '#0F766E'];
+
+    const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const normStr = (s) => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+    const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const calcMpv = (price, lastPts = 0, avgPts = 0, round = 1) => {
+      if (round <= 1) return round2(price * 0.45);
+      return round2(Math.max(-2, price * 0.45 + lastPts * 0.18 - avgPts * 0.12));
+    };
+
+    async function hashPassword(pw) {
+      const text = 'crq_salt_2026:' + String(pw || '');
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {}
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return 'fb_' + (h >>> 0).toString(16);
+    }
+
+    function createInitialPlayers() {
+      const raw = [
+        // FLA (13)
+        ['Rossi','GOL','FLA',9.5,'PROVAVEL'],['Wesley','LAT','FLA',8.5,'PROVAVEL'],['Ayrton Lucas','LAT','FLA',8.0,'PROVAVEL'],
+        ['Léo Ortiz','ZAG','FLA',9.5,'PROVAVEL'],['Léo Pereira','ZAG','FLA',8.5,'PROVAVEL'],['Gerson','MEI','FLA',12.5,'PROVAVEL'],
+        ['Arrascaeta','MEI','FLA',14.5,'PROVAVEL'],['De la Cruz','MEI','FLA',10.0,'DUVIDA'],['Pedro','ATA','FLA',16.0,'PROVAVEL'],
+        ['Bruno Henrique','ATA','FLA',11.0,'PROVAVEL'],['Luiz Araújo','ATA','FLA',9.0,'PROVAVEL'],['Plata','ATA','FLA',7.5,'PROVAVEL'],
+        ['Filipe Luís','TEC','FLA',10.5,'PROVAVEL'],
+        // PAL (13)
+        ['Weverton','GOL','PAL',10.0,'PROVAVEL'],['Marcos Rocha','LAT','PAL',7.5,'PROVAVEL'],['Piquerez','LAT','PAL',9.5,'PROVAVEL'],
+        ['Gustavo Gómez','ZAG','PAL',11.0,'PROVAVEL'],['Murilo','ZAG','PAL',9.0,'PROVAVEL'],['Raphael Veiga','MEI','PAL',14.0,'PROVAVEL'],
+        ['Richard Ríos','MEI','PAL',9.0,'PROVAVEL'],['Aníbal Moreno','MEI','PAL',8.0,'PROVAVEL'],['Estêvão','ATA','PAL',15.0,'PROVAVEL'],
+        ['Flaco López','ATA','PAL',10.5,'PROVAVEL'],['Felipe Anderson','ATA','PAL',8.5,'PROVAVEL'],['Maurício','MEI','PAL',7.5,'PROVAVEL'],
+        ['Abel Ferreira','TEC','PAL',11.5,'PROVAVEL'],
+        // BOT (13)
+        ['John','GOL','BOT',9.0,'PROVAVEL'],['Vitinho','LAT','BOT',7.5,'PROVAVEL'],['Alex Telles','LAT','BOT',9.0,'PROVAVEL'],
+        ['Bastos','ZAG','BOT',8.5,'PROVAVEL'],['Barboza','ZAG','BOT',8.0,'PROVAVEL'],['Marlon Freitas','MEI','BOT',9.0,'PROVAVEL'],
+        ['Savarino','MEI','BOT',11.5,'PROVAVEL'],['Gregore','MEI','BOT',7.0,'PROVAVEL'],['Igor Jesus','ATA','BOT',12.0,'PROVAVEL'],
+        ['Luiz Henrique','ATA','BOT',13.5,'PROVAVEL'],['Matheus Martins','ATA','BOT',7.0,'PROVAVEL'],['Tiquinho','ATA','BOT',8.5,'DUVIDA'],
+        ['Artur Jorge','TEC','BOT',10.0,'PROVAVEL'],
+        // SAO (13)
+        ['Rafael','GOL','SAO',8.5,'PROVAVEL'],['Igor Vinícius','LAT','SAO',6.5,'PROVAVEL'],['Welington','LAT','SAO',6.5,'PROVAVEL'],
+        ['Arboleda','ZAG','SAO',9.0,'PROVAVEL'],['Alan Franco','ZAG','SAO',7.5,'PROVAVEL'],['Lucas Moura','MEI','SAO',13.5,'PROVAVEL'],
+        ['Alisson','MEI','SAO',8.0,'PROVAVEL'],['Luiz Gustavo','MEI','SAO',6.5,'PROVAVEL'],['Calleri','ATA','SAO',12.0,'PROVAVEL'],
+        ['Luciano','ATA','SAO',10.0,'PROVAVEL'],['Ferreira','ATA','SAO',7.5,'PROVAVEL'],['André Silva','ATA','SAO',6.5,'PROVAVEL'],
+        ['Zubeldía','TEC','SAO',8.5,'PROVAVEL'],
+        // CAM (13)
+        ['Everson','GOL','CAM',8.0,'PROVAVEL'],['Saravia','LAT','CAM',6.0,'PROVAVEL'],['Guilherme Arana','LAT','CAM',10.0,'PROVAVEL'],
+        ['Junior Alonso','ZAG','CAM',8.0,'PROVAVEL'],['Battaglia','ZAG','CAM',7.0,'PROVAVEL'],['Gustavo Scarpa','MEI','CAM',11.5,'PROVAVEL'],
+        ['Alan Franco (MG)','MEI','CAM',7.0,'PROVAVEL'],['Igor Gomes','MEI','CAM',6.0,'PROVAVEL'],['Hulk','ATA','CAM',16.0,'PROVAVEL'],
+        ['Paulinho','ATA','CAM',13.0,'PROVAVEL'],['Deyverson','ATA','CAM',8.0,'SUSPENSO'],['Bernard','MEI','CAM',6.5,'PROVAVEL'],
+        ['Gabriel Milito','TEC','CAM',8.5,'PROVAVEL'],
+        // INT (13)
+        ['Rochet','GOL','INT',8.5,'PROVAVEL'],['Bruno Gomes','LAT','INT',7.0,'PROVAVEL'],['Bernabei','LAT','INT',9.5,'PROVAVEL'],
+        ['Vitão','ZAG','INT',8.0,'PROVAVEL'],['Rogel','ZAG','INT',6.5,'PROVAVEL'],['Alan Patrick','MEI','INT',13.0,'PROVAVEL'],
+        ['Thiago Maia','MEI','INT',6.5,'PROVAVEL'],['Bruno Tabata','MEI','INT',7.5,'PROVAVEL'],['Borré','ATA','INT',11.5,'PROVAVEL'],
+        ['Wesley (INT)','ATA','INT',9.5,'PROVAVEL'],['Valencia','ATA','INT',9.0,'PROVAVEL'],['Gabriel Carvalho','MEI','INT',6.0,'PROVAVEL'],
+        ['Roger Machado','TEC','INT',9.0,'PROVAVEL'],
+        // FOR (13)
+        ['João Ricardo','GOL','FOR',8.0,'PROVAVEL'],['Tinga','LAT','FOR',6.5,'PROVAVEL'],['Bruno Pacheco','LAT','FOR',6.5,'PROVAVEL'],
+        ['Brítez','ZAG','FOR',7.0,'PROVAVEL'],['Kuscevic','ZAG','FOR',6.5,'PROVAVEL'],['Pochettino','MEI','FOR',9.5,'PROVAVEL'],
+        ['Hércules','MEI','FOR',7.5,'PROVAVEL'],['Rossetto','MEI','FOR',5.5,'PROVAVEL'],['Lucero','ATA','FOR',11.0,'PROVAVEL'],
+        ['Moisés','ATA','FOR',8.5,'PROVAVEL'],['Pikachu','ATA','FOR',7.5,'PROVAVEL'],['Marinho','ATA','FOR',6.5,'LESIONADO'],
+        ['Vojvoda','TEC','FOR',9.0,'PROVAVEL'],
+        // BAH (13)
+        ['Marcos Felipe','GOL','BAH',7.0,'PROVAVEL'],['Arias','LAT','BAH',7.5,'PROVAVEL'],['Luciano Juba','LAT','BAH',8.0,'PROVAVEL'],
+        ['Gabriel Xavier','ZAG','BAH',7.0,'PROVAVEL'],['Kanu','ZAG','BAH',6.5,'PROVAVEL'],['Everton Ribeiro','MEI','BAH',10.0,'PROVAVEL'],
+        ['Cauly','MEI','BAH',9.5,'PROVAVEL'],['Jean Lucas','MEI','BAH',8.0,'PROVAVEL'],['Everaldo','ATA','BAH',8.5,'PROVAVEL'],
+        ['Thaciano','ATA','BAH',9.0,'PROVAVEL'],['Lucho Rodríguez','ATA','BAH',7.5,'PROVAVEL'],['Biel','ATA','BAH',6.5,'PROVAVEL'],
+        ['Rogério Ceni','TEC','BAH',8.5,'PROVAVEL']
+      ];
+      return raw.map((r, i) => ({
+        id: i + 1, name: r[0], pos: r[1], club: r[2], price: r[3], status: r[4],
+        avgPoints: 0, lastPoints: 0, lastVar: 0, games: 0, mpv: calcMpv(r[3], 0, 0, 1)
+      }));
+    }
+
+    function generateMatches(round) {
+      const ids = MARKET_CLUBS.map(c => c.id);
+      const shift = (round - 1) % (ids.length - 1);
+      const rot = [ids[0], ...ids.slice(1 + shift), ...ids.slice(1, 1 + shift)];
+      const pairs = [];
+      for (let i = 0; i < rot.length / 2; i++) {
+        pairs.push({ home: rot[i], away: rot[rot.length - 1 - i], homeGoals: null, awayGoals: null });
+      }
+      return pairs;
+    }
+
+    function buildExampleLineup(players, formation, budget = 100) {
+      const limits = { ...FORMATIONS[formation], TEC: 1 };
+      const lineup = [];
+      let rem = budget;
+      ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA', 'TEC'].forEach(pos => {
+        for (let i = 0; i < (limits[pos] || 0); i++) {
+          const cands = players.filter(p => p.pos === pos && p.status === 'PROVAVEL' && !lineup.includes(p.id)).sort((a, b) => a.price - b.price);
+          if (cands[0] && cands[0].price <= rem) { lineup.push(cands[0].id); rem = round2(rem - cands[0].price); }
+        }
+      });
+      const field = lineup.map(id => players.find(p => p.id === id)).filter(p => p && p.pos !== 'TEC').sort((a, b) => b.price - a.price);
+      const bench = {};
+      BENCH_POSITIONS.forEach(pos => {
+        if ((limits[pos] || 0) <= 0) return;
+        const starters = lineup.map(id => players.find(p => p.id === id)).filter(p => p && p.pos === pos);
+        if (starters.length < limits[pos]) return;
+        const maxPrice = Math.min(...starters.map(p => p.price));
+        const bCands = players.filter(p => p.pos === pos && p.status === 'PROVAVEL' && !lineup.includes(p.id) && p.price <= maxPrice).sort((a, b) => b.price - a.price);
+        if (bCands[0]) bench[pos] = bCands[0].id;
+      });
+      const bPlayers = Object.values(bench).map(id => players.find(p => p.id === id)).filter(Boolean).sort((a, b) => b.price - a.price);
+      return { lineup, captainId: field[0]?.id || null, balance: rem, bench, luxurySubId: bench.ATA || bench.MEI || bPlayers[0]?.id || null };
+    }
+
+    /* =========================================================================
+       2. ESTADO GLOBAL + ARMAZENAMENTO BLINDADO (NUVEM + LOCAL + FALLBACK)
+       ========================================================================= */
+    let dbMode = 'local'; // 'cloud' | 'local'
+    let storageTier = 'memory'; // 'localStorage' | 'sessionStorage' | 'memory'
+    let fb = { db: null, auth: null, appId: 'craque-fc-default', fns: null };
+
+    const memoryKV = {};
+    let memoryDB = { meta: null, accounts: {}, clubs: {}, leagues: {} };
+
+    function detectStorageTier() {
+      try {
+        localStorage.setItem('__crq_test__', '1');
+        localStorage.removeItem('__crq_test__');
+        storageTier = 'localStorage';
+        return;
+      } catch (_) {}
+      try {
+        sessionStorage.setItem('__crq_test__', '1');
+        sessionStorage.removeItem('__crq_test__');
+        storageTier = 'sessionStorage';
+        return;
+      } catch (_) {}
+      storageTier = 'memory';
+    }
+
+    function safeGetItem(key) {
+      try {
+        if (storageTier === 'localStorage') {
+          const v = localStorage.getItem(key);
+          if (v !== null) return v;
+        }
+      } catch (_) {}
+      try {
+        if (storageTier === 'sessionStorage') {
+          const v = sessionStorage.getItem(key);
+          if (v !== null) return v;
+        }
+      } catch (_) {}
+      return Object.prototype.hasOwnProperty.call(memoryKV, key) ? memoryKV[key] : null;
+    }
+
+    function safeSetItem(key, val) {
+      memoryKV[key] = val;
+      try {
+        if (storageTier === 'localStorage') { localStorage.setItem(key, val); return true; }
+      } catch (_) {
+        storageTier = 'sessionStorage';
+      }
+      try {
+        if (storageTier === 'sessionStorage') { sessionStorage.setItem(key, val); return true; }
+      } catch (_) {
+        storageTier = 'memory';
+      }
+      return false;
+    }
+
+    function safeRemoveItem(key) {
+      delete memoryKV[key];
+      try { localStorage.removeItem(key); } catch (_) {}
+      try { sessionStorage.removeItem(key); } catch (_) {}
+    }
+
+    let gameState = null;
+    let allAccounts = [];
+    let allClubs = [];
+    let allLeagues = [];
+
+    let activeAccountId = null;
+    let myClub = null;
+    let lineupDraft = null;
+    let hasUnsavedLineup = false;
+
+    let activeTab = 'inicio';
+    let authTab = 'login'; // 'login' | 'register' | 'forgot'
+    let authDraft = { email: '', pass: '', remember: true };
+    let forgotStep = 1;
+    let forgotEmailCache = '';
+    let forgotDemoCode = '';
+
+    let clubDraft = null;
+    let editorSubTab = 'brasao';
+    let marketFilters = { search: '', pos: 'ALL', club: 'ALL', status: 'PROVAVEL', sort: 'price_desc' };
+    let activeLeagueId = null;
+    let historyChartMode = 'points';
+    let expandedHistoryIdx = null;
+    let managerSubTab = 'clubs';
+    let managerSearch = '';
+    let managerRosterClub = 'ALL';
+    let splashDismissed = false;
+    let splashTimer = null;
+
+    function getLocalDB() {
+      try {
+        const raw = safeGetItem(LOCAL_DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            memoryDB = {
+              meta: parsed.meta || null,
+              accounts: parsed.accounts || {},
+              clubs: parsed.clubs || {},
+              leagues: parsed.leagues || {}
+            };
+            return memoryDB;
+          }
+        }
+      } catch (_) {}
+      return memoryDB;
+    }
+
+    function saveLocalDB(data) {
+      memoryDB = {
+        meta: data.meta || null,
+        accounts: data.accounts || {},
+        clubs: data.clubs || {},
+        leagues: data.leagues || {}
+      };
+      safeSetItem(LOCAL_DB_KEY, JSON.stringify(memoryDB));
+      hydrateFromLocal();
+    }
+
+    function hydrateFromLocal() {
+      const data = getLocalDB();
+      gameState = data.meta;
+      allAccounts = Object.values(data.accounts || {});
+      allClubs = Object.values(data.clubs || {});
+      allLeagues = Object.values(data.leagues || {});
+      syncActiveClubState();
+    }
+
+    function applyInMemoryMutation(op, col, id, payload) {
+      if (col === 'meta') {
+        if (op === 'set') gameState = payload;
+        else if (op === 'update') gameState = { ...(gameState || {}), ...payload };
+        memoryDB.meta = gameState;
+      } else {
+        memoryDB[col] = memoryDB[col] || {};
+        if (op === 'set') memoryDB[col][id] = payload;
+        else if (op === 'update') memoryDB[col][id] = { ...(memoryDB[col][id] || {}), ...payload };
+        else if (op === 'delete') delete memoryDB[col][id];
+
+        const mapToArr = (arr) => {
+          const list = [...arr];
+          const idx = list.findIndex(x => (x.uid || x.id) === id);
+          if (op === 'delete') { if (idx >= 0) list.splice(idx, 1); return list; }
+          const nextObj = op === 'set' ? payload : { ...(idx >= 0 ? list[idx] : {}), ...payload };
+          if (idx >= 0) list[idx] = nextObj; else list.push(nextObj);
+          return list;
+        };
+        if (col === 'accounts') allAccounts = mapToArr(allAccounts);
+        else if (col === 'clubs') allClubs = mapToArr(allClubs);
+        else if (col === 'leagues') allLeagues = mapToArr(allLeagues);
+      }
+      safeSetItem(LOCAL_DB_KEY, JSON.stringify(memoryDB));
+      syncActiveClubState();
+    }
+
+    async function dbGet(col, id) {
+      if (dbMode === 'cloud') {
+        try {
+          const snap = await fb.fns.getDoc(fb.fns.doc(fb.db, 'artifacts', fb.appId, 'public', 'data', col, id));
+          return snap.exists() ? snap.data() : null;
+        } catch (err) {
+          console.warn('Falha ao ler da nuvem, usando cache local:', err?.message || err);
+        }
+      }
+      const data = getLocalDB();
+      return col === 'meta' ? data.meta : (data[col]?.[id] || null);
+    }
+
+    async function dbSet(col, id, payload) {
+      applyInMemoryMutation('set', col, id, payload);
+      if (dbMode === 'cloud') {
+        try {
+          await fb.fns.setDoc(fb.fns.doc(fb.db, 'artifacts', fb.appId, 'public', 'data', col, id), payload);
+        } catch (err) {
+          console.warn('Erro ao gravar na nuvem (salvo localmente):', err?.message || err);
+          dbMode = 'local';
+          showToast('Sem resposta da nuvem — dados salvos neste aparelho.', 'warn');
+        }
+      }
+    }
+
+    async function dbUpdate(col, id, partial) {
+      applyInMemoryMutation('update', col, id, partial);
+      if (dbMode === 'cloud') {
+        try {
+          await fb.fns.setDoc(fb.fns.doc(fb.db, 'artifacts', fb.appId, 'public', 'data', col, id), partial, { merge: true });
+        } catch (err) {
+          console.warn('Erro ao atualizar na nuvem (salvo localmente):', err?.message || err);
+          dbMode = 'local';
+          showToast('Sem resposta da nuvem — alteração salva localmente.', 'warn');
+        }
+      }
+    }
+
+    async function dbDelete(col, id) {
+      applyInMemoryMutation('delete', col, id);
+      if (dbMode === 'cloud') {
+        try {
+          await fb.fns.deleteDoc(fb.fns.doc(fb.db, 'artifacts', fb.appId, 'public', 'data', col, id));
+        } catch (err) {
+          console.warn('Erro ao remover na nuvem:', err?.message || err);
+        }
+      }
+    }
+
+    async function seedInitialDataIfNeeded() {
+      let meta = await dbGet('meta', 'state');
+      if (!meta || !Array.isArray(meta.players) || meta.players.length === 0) {
+        const players = createInitialPlayers();
+        meta = { round: 1, marketOpen: true, players, matches: generateMatches(1), updatedAt: Date.now() };
+        await dbSet('meta', 'state', meta);
+        gameState = meta;
+
+        // 5 clubes de exemplo (senha: 1234)
+        const pwHash = await hashPassword('1234');
+        const examples = [
+          { uid: 'ex_1', email: 'lucas@craquefc.com', managerName: 'Lucas', clubName: 'Esmeralda FC', favTeam: 'Palmeiras', formation: '4-3-3', crest: { shape:'classic', pattern:'stripes', symbol:'star', corFora:'#10B981', corDentro:'#09110E', corSec:'#FACC15', corSimbolo:'#FFFFFF' }, jersey: { style:'stripes', corPrincipal:'#10B981', corSecundaria:'#09110E', corGola:'#FACC15' } },
+          { uid: 'ex_2', email: 'marina@craquefc.com', managerName: 'Marina', clubName: 'Real Rubro FC', favTeam: 'Flamengo', formation: '4-4-2', crest: { shape:'pointed', pattern:'diag', symbol:'crown', corFora:'#DC2626', corDentro:'#111111', corSec:'#FACC15', corSimbolo:'#FACC15' }, jersey: { style:'hoop', corPrincipal:'#DC2626', corSecundaria:'#111111', corGola:'#FFFFFF' } },
+          { uid: 'ex_3', email: 'pedro@craquefc.com', managerName: 'Pedro', clubName: 'Estrela Solitária', favTeam: 'Botafogo', formation: '3-5-2', crest: { shape:'round', pattern:'half', symbol:'bolt', corFora:'#FFFFFF', corDentro:'#18181B', corSec:'#94A3B8', corSimbolo:'#FACC15' }, jersey: { style:'stripes', corPrincipal:'#18181B', corSecundaria:'#FFFFFF', corGola:'#10B981' } },
+          { uid: 'ex_4', email: 'carla@craquefc.com', managerName: 'Carla', clubName: 'Tricolor Paulista', favTeam: 'São Paulo', formation: '4-3-3', crest: { shape:'square', pattern:'check', symbol:'ball', corFora:'#DC2626', corDentro:'#FFFFFF', corSec:'#111111', corSimbolo:'#DC2626' }, jersey: { style:'sash', corPrincipal:'#FFFFFF', corSecundaria:'#DC2626', corGola:'#111111' } },
+          { uid: 'ex_5', email: 'rafael@craquefc.com', managerName: 'Rafael', clubName: 'Leão do Pici FC', favTeam: 'Fortaleza', formation: '3-4-3', crest: { shape:'hex', pattern:'border', symbol:'shield', corFora:'#2563EB', corDentro:'#DC2626', corSec:'#FFFFFF', corSimbolo:'#FACC15' }, jersey: { style:'half', corPrincipal:'#2563EB', corSecundaria:'#DC2626', corGola:'#FFFFFF' } }
+        ];
+
+        for (let i = 0; i < examples.length; i++) {
+          const ex = examples[i];
+          const built = buildExampleLineup(players, ex.formation, 100);
+          await dbSet('accounts', ex.uid, {
+            uid: ex.uid, email: ex.email, emailNorm: normStr(ex.email),
+            passwordHash: pwHash, isExample: true, resetCode: null, resetExpiresAt: null, createdAt: Date.now() - (5 - i) * 60000
+          });
+          await dbSet('clubs', ex.uid, {
+            uid: ex.uid, shortId: '#CRQ-' + (1001 + i), email: ex.email, isExample: true,
+            clubName: ex.clubName, clubNameNorm: normStr(ex.clubName),
+            managerName: ex.managerName, favTeam: ex.favTeam,
+            crest: ex.crest, jersey: ex.jersey,
+            patrimonio: 100, cartoletasDisponiveis: built.balance,
+            totalPoints: 0, lastPoints: 0, formation: ex.formation,
+            lineup: built.lineup, captainId: built.captainId,
+            bench: built.bench, luxurySubId: built.luxurySubId,
+            isReady: built.lineup.length === 12, history: [], updatedAt: Date.now()
+          });
+        }
+
+        // Liga Corrida + Liga Por Pontos iniciais
+        const memberUids = examples.map(e => e.uid);
+        await dbSet('leagues', 'liga_corrida_oficial', {
+          id: 'liga_corrida_oficial', code: 'CORRIDA26', name: 'Liga Corrida Oficial',
+          type: 'race', minClubs: 4, maxClubs: 20, ownerUid: 'ex_1',
+          members: memberUids, standings: {}, bracket: null, lastStage: null, createdAt: Date.now()
+        });
+        await dbSet('leagues', 'liga_geral_pontos', {
+          id: 'liga_geral_pontos', code: 'GERAL26', name: 'Liga Geral (Por Pontos)',
+          type: 'points', minClubs: 2, maxClubs: 9999, ownerUid: 'ex_1',
+          members: memberUids, standings: {}, bracket: null, lastStage: null, createdAt: Date.now()
+        });
+      } else {
+        gameState = meta;
+      }
+    }
+
+    async function bootApp() {
+      detectStorageTier();
+      const statusEl = document.getElementById('loading-status');
+      authDraft.email = safeGetItem(LAST_EMAIL_KEY) || '';
+
+      try {
+        const cfgStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        if (cfgStr) {
+          statusEl.textContent = 'Conectando ao servidor em tempo real...';
+          const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000));
+          const cloudPromise = (async () => {
+            const [appMod, authMod, fsMod] = await Promise.all([
+              import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+              import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+              import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+            ]);
+            const app = appMod.initializeApp(JSON.parse(cfgStr));
+            const auth = authMod.getAuth(app);
+            const db = fsMod.getFirestore(app);
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'craque-fc-default';
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await authMod.signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await authMod.signInAnonymously(auth);
+            }
+            fb = { db, auth, appId, fns: fsMod };
+            dbMode = 'cloud';
+          })();
+          await Promise.race([cloudPromise, timeoutPromise]);
+        }
+      } catch (err) {
+        console.warn('Usando modo local instantâneo:', err?.message || err);
+        dbMode = 'local';
+      }
+
+      statusEl.textContent = 'Carregando elencos e ligas...';
+      await seedInitialDataIfNeeded();
+
+      if (dbMode === 'cloud') {
+        const base = ['artifacts', fb.appId, 'public', 'data'];
+        try {
+          const [accSnap, clubSnap, lgSnap] = await Promise.all([
+            fb.fns.getDocs(fb.fns.collection(fb.db, ...base, 'accounts')),
+            fb.fns.getDocs(fb.fns.collection(fb.db, ...base, 'clubs')),
+            fb.fns.getDocs(fb.fns.collection(fb.db, ...base, 'leagues'))
+          ]);
+          allAccounts = accSnap.docs.map(d => d.data());
+          allClubs = clubSnap.docs.map(d => d.data());
+          allLeagues = lgSnap.docs.map(d => d.data());
+        } catch (err) {
+          console.warn('Fallback local na leitura inicial:', err?.message || err);
+          dbMode = 'local';
+          hydrateFromLocal();
+        }
+      } else {
+        hydrateFromLocal();
+      }
+
+      // Recupera sessão salva no dispositivo e valida se a conta existe
+      try {
+        const saved = JSON.parse(safeGetItem(SESSION_KEY) || 'null');
+        if (saved?.accountId && allAccounts.some(a => a.uid === saved.accountId)) {
+          activeAccountId = saved.accountId;
+        } else if (saved?.accountId) {
+          safeRemoveItem(SESSION_KEY);
+        }
+      } catch (_) {}
+      syncActiveClubState();
+
+      if (dbMode === 'cloud') {
+        const base = ['artifacts', fb.appId, 'public', 'data'];
+        const safeLiveRefresh = () => {
+          // Nunca apaga os campos enquanto o usuário digita no Login ou na Criação do Clube
+          if (!activeAccountId) {
+            const cnt = document.getElementById('auth-clubs-count');
+            if (cnt) cnt.textContent = `${allClubs.length} clubes cadastrados`;
+            return;
+          }
+          if (!myClub) return;
+          renderApp();
+        };
+        fb.fns.onSnapshot(fb.fns.doc(fb.db, ...base, 'meta', 'state'), (snap) => {
+          if (snap.exists()) { gameState = snap.data(); safeLiveRefresh(); }
+        });
+        fb.fns.onSnapshot(fb.fns.collection(fb.db, ...base, 'accounts'), (snap) => {
+          allAccounts = snap.docs.map(d => d.data());
+          safeLiveRefresh();
+        });
+        fb.fns.onSnapshot(fb.fns.collection(fb.db, ...base, 'clubs'), (snap) => {
+          allClubs = snap.docs.map(d => d.data());
+          syncActiveClubState();
+          safeLiveRefresh();
+        });
+        fb.fns.onSnapshot(fb.fns.collection(fb.db, ...base, 'leagues'), (snap) => {
+          allLeagues = snap.docs.map(d => d.data());
+          safeLiveRefresh();
+        });
+      }
+
+      document.getElementById('loading-screen').classList.add('hidden');
+      showSplashScreen();
+      renderCurrentView();
+    }
+
+    function syncActiveClubState() {
+      myClub = activeAccountId ? (allClubs.find(c => c.uid === activeAccountId) || null) : null;
+      if (!myClub) {
+        lineupDraft = null;
+        hasUnsavedLineup = false;
+      } else if (!hasUnsavedLineup) {
+        syncDraftFromClub(myClub);
+      }
+    }
+
+    /* =========================================================================
+       3. CAPA DE ABERTURA (SPLASH), TOAST E MODAIS
+       ========================================================================= */
+    function showSplashScreen() {
+      if (splashDismissed) return;
+      const el = document.getElementById('splash-screen');
+      const box = document.getElementById('splash-content');
+      const isReturning = Boolean(myClub);
+      const modeLabel = dbMode === 'cloud'
+        ? '● Online Multiplayer'
+        : (storageTier === 'localStorage' ? '● Salvo neste Aparelho' : '● Sessão Temporária');
+      box.innerHTML = `
+        <div class="pt-4">
+          <span class="px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-[#10B981] text-[10px] font-black tracking-widest uppercase">
+            ${modeLabel}
+          </span>
+        </div>
+        <div class="animate-splash-pop flex flex-col items-center space-y-4">
+          <div class="p-4 rounded-3xl bg-[#111C17]/90 border border-[#10B981]/40 shadow-2xl">
+            ${isReturning ? renderCrestSVG(myClub.crest, 86) : `<div class="w-20 h-20 rounded-2xl bg-[#10B981]/15 flex items-center justify-center text-5xl">⚽</div>`}
+          </div>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-widest text-[#FACC15]">Craque FC</p>
+            <h2 class="text-2xl font-black text-[#F8FAFC] mt-1">
+              ${isReturning ? `Bem-vindo, ${escHtml(myClub.managerName)}!` : 'Bem-vindo, Craque!'}
+            </h2>
+            <p class="text-xs text-[#94A3B8] mt-1">
+              ${isReturning ? escHtml(myClub.clubName) : 'Escale, valorize e dispute ligas com amigos'}
+            </p>
+          </div>
+        </div>
+        <div class="w-full max-w-[240px] space-y-2 pb-4">
+          <div class="h-1.5 w-full rounded-full bg-[#182922] overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-[#10B981] to-[#FACC15] animate-splash-bar"></div>
+          </div>
+          <p class="text-[10px] text-[#94A3B8]">Toque na tela para continuar</p>
+        </div>
+      `;
+      el.classList.remove('hidden');
+      splashTimer = setTimeout(window.dismissSplash, 2600);
+    }
+
+    window.dismissSplash = () => {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      if (splashTimer) clearTimeout(splashTimer);
+      const el = document.getElementById('splash-screen');
+      el.style.opacity = '0';
+      setTimeout(() => el.classList.add('hidden'), 320);
+    };
+
+    let toastTimeout = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const styles = {
+        success: 'bg-[#10B981] text-[#09110E] border-[#10B981]',
+        warn:    'bg-[#FACC15] text-[#09110E] border-[#FACC15]',
+        error:   'bg-[#EF4444] text-white border-[#EF4444]',
+        info:    'bg-[#111C17] text-[#F8FAFC] border-[#10B981]/50'
+      };
+      el.className = `fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-[92%] w-max px-4 py-2.5 rounded-full text-xs font-extrabold shadow-2xl border transition-all ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+    window.closeModal = () => document.getElementById('modal-root').classList.add('hidden');
+
+    window.copyText = (txt, label = 'Copiado!') => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(label, 'success');
+      } catch (_) {
+        showToast('Não foi possível copiar automaticamente.', 'warn');
+      }
+    };
+
+    /* =========================================================================
+       4. SVGs DE BRASÃO, CAMISA E ESCUDO DOS CLUBES DO MERCADO
+       ========================================================================= */
+    function clubBadgeSVG(clubId, size = 28) {
+      const c = MARKET_CLUBS.find(x => x.id === clubId) || { id: clubId || '?', primary: '#10B981', secondary: '#09110E' };
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 40 40" class="shrink-0">
+          <path d="M6 5 H34 V21 C34 30 20 37 20 37 C20 37 6 30 6 21 Z" fill="${c.primary}" stroke="${c.secondary}" stroke-width="2.5"/>
+          <text x="20" y="23" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="900">${escHtml(c.id)}</text>
+        </svg>
+      `;
+    }
+
+    let svgUidCounter = 0;
+    function renderCrestSVG(crest, size = 44) {
+      const c = crest || { shape:'classic', pattern:'stripes', symbol:'star', corFora:'#10B981', corDentro:'#09110E', corSec:'#FACC15', corSimbolo:'#FFFFFF' };
+      const cid = 'cr_' + (++svgUidCounter);
+      const paths = {
+        classic: 'M12 6 H88 V46 C88 72 50 94 50 94 C50 94 12 72 12 46 Z',
+        square:  'M14 10 H86 V74 C86 84 76 90 50 92 C24 90 14 84 14 74 Z',
+        round:   'M50 8 A42 42 0 1 0 50 92 A42 42 0 1 0 50 8 Z',
+        pointed: 'M14 8 H86 V42 L50 94 L14 42 Z',
+        diamond: 'M50 6 L90 50 L50 94 L10 50 Z',
+        hex:     'M50 6 L88 26 V74 L50 94 L12 74 V26 Z'
+      };
+      const d = paths[c.shape] || paths.classic;
+      let pat = '';
+      if (c.pattern === 'stripes') pat = `<rect x="26" y="0" width="12" height="100" fill="${c.corSec}"/><rect x="62" y="0" width="12" height="100" fill="${c.corSec}"/>`;
+      else if (c.pattern === 'check') pat = `<rect x="0" y="0" width="50" height="50" fill="${c.corSec}"/><rect x="50" y="50" width="50" height="50" fill="${c.corSec}"/>`;
+      else if (c.pattern === 'diag') pat = `<polygon points="0,78 78,0 100,0 100,22 22,100 0,100" fill="${c.corSec}"/>`;
+      else if (c.pattern === 'half') pat = `<rect x="50" y="0" width="50" height="100" fill="${c.corSec}"/>`;
+      else if (c.pattern === 'border') pat = `<path d="${d}" fill="none" stroke="${c.corSec}" stroke-width="11"/>`;
+      const symMap = { star: '★', ball: '⚽', crown: '♛', bolt: '⚡', shield: '✦', none: '' };
+      const sym = symMap[c.symbol] ?? '★';
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="shrink-0 drop-shadow">
+          <defs><clipPath id="${cid}"><path d="${d}"/></clipPath></defs>
+          <path d="${d}" fill="${c.corDentro}"/>
+          <g clip-path="url(#${cid})">${pat}</g>
+          <path d="${d}" fill="none" stroke="${c.corFora}" stroke-width="6.5"/>
+          ${sym ? `<text x="50" y="61" text-anchor="middle" fill="${c.corSimbolo}" font-size="30" font-weight="900">${sym}</text>` : ''}
+        </svg>
+      `;
+    }
+
+    function renderJerseySVG(jersey, size = 48) {
+      const j = jersey || { style:'stripes', corPrincipal:'#10B981', corSecundaria:'#09110E', corGola:'#FACC15' };
+      const jid = 'jr_' + (++svgUidCounter);
+      const body = 'M30 14 L42 10 Q50 18 58 10 L70 14 L92 30 L80 46 L72 40 V88 H28 V40 L20 46 L8 30 Z';
+      let pat = '';
+      if (j.style === 'stripes') pat = `<rect x="34" y="10" width="8" height="80" fill="${j.corSecundaria}"/><rect x="48" y="10" width="8" height="80" fill="${j.corSecundaria}"/><rect x="62" y="10" width="8" height="80" fill="${j.corSecundaria}"/>`;
+      else if (j.style === 'hoop') pat = `<rect x="0" y="40" width="100" height="18" fill="${j.corSecundaria}"/>`;
+      else if (j.style === 'sash') pat = `<polygon points="20,10 38,10 82,90 64,90" fill="${j.corSecundaria}"/>`;
+      else if (j.style === 'half') pat = `<rect x="50" y="0" width="50" height="100" fill="${j.corSecundaria}"/>`;
+      else if (j.style === 'check') pat = `<rect x="28" y="10" width="22" height="38" fill="${j.corSecundaria}"/><rect x="50" y="48" width="22" height="40" fill="${j.corSecundaria}"/>`;
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="shrink-0">
+          <defs><clipPath id="${jid}"><path d="${body}"/></clipPath></defs>
+          <path d="${body}" fill="${j.corPrincipal}"/>
+          <g clip-path="url(#${jid})">${pat}</g>
+          <path d="${body}" fill="none" stroke="${j.corGola}" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M40 12 Q50 22 60 12" fill="none" stroke="${j.corGola}" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       5. AUTENTICAÇÃO (ENTRAR, CADASTRAR, SALVAR NO DISPOSITIVO, ESQUECI SENHA)
+       ========================================================================= */
+    function renderCurrentView() {
+      const authEl = document.getElementById('auth-screen');
+      const onbEl = document.getElementById('onboarding-screen');
+      const shellEl = document.getElementById('app-shell');
+
+      if (!activeAccountId) {
+        authEl.classList.remove('hidden');
+        onbEl.classList.add('hidden');
+        shellEl.classList.add('hidden');
+        renderAuthScreen();
+        return;
+      }
+      if (!myClub) {
+        authEl.classList.add('hidden');
+        onbEl.classList.remove('hidden');
+        shellEl.classList.add('hidden');
+        renderOnboardingScreen();
+        return;
+      }
+      authEl.classList.add('hidden');
+      onbEl.classList.add('hidden');
+      shellEl.classList.remove('hidden');
+      renderApp();
+    }
+
+    window.setAuthTab = (t) => { authTab = t; forgotStep = 1; forgotDemoCode = ''; renderAuthScreen(); };
+    window.onAuthFieldInput = (field, val) => { authDraft[field] = val; };
+
+    function renderAuthScreen() {
+      const el = document.getElementById('auth-screen');
+      const storageNotice = dbMode === 'cloud'
+        ? `<div class="px-3 py-1.5 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-[10px] text-[#10B981] font-bold text-center">☁️ Conectado ao banco na nuvem em tempo real</div>`
+        : (storageTier === 'localStorage'
+          ? `<div class="px-3 py-1.5 rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 text-[10px] text-[#94A3B8] text-center">💾 Contas salvas automaticamente neste navegador</div>`
+          : `<div class="px-3 py-1.5 rounded-xl bg-[#FACC15]/10 border border-[#FACC15]/40 text-[10px] text-[#FACC15] text-center">⚠️ Este navegador/embed bloqueou o salvamento local. Os dados ficam ativos enquanto a aba estiver aberta.</div>`);
+
+      el.innerHTML = `
+        <div class="flex-1 flex flex-col justify-between p-5 max-w-[440px] mx-auto w-full">
+          <div class="pt-4 text-center space-y-2">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-[#111C17] border border-[#10B981]/40 flex items-center justify-center text-3xl">⚽</div>
+            <h1 class="text-2xl font-black text-[#F8FAFC]">Craque <span class="text-[#10B981]">FC</span></h1>
+            <p class="text-xs text-[#94A3B8]">Escale titulares + banco de reservas e dispute ligas</p>
+          </div>
+
+          <div class="bg-[#111C17] border border-[#182922] rounded-3xl p-4 space-y-4 my-4">
+            <div class="grid grid-cols-3 gap-1.5 bg-[#09110E] p-1 rounded-2xl">
+              <button type="button" onclick="setAuthTab('login')" class="py-2 rounded-xl text-xs font-extrabold transition ${authTab==='login'?'bg-[#10B981] text-[#09110E]':'text-[#94A3B8]'}">Entrar</button>
+              <button type="button" onclick="setAuthTab('register')" class="py-2 rounded-xl text-xs font-extrabold transition ${authTab==='register'?'bg-[#10B981] text-[#09110E]':'text-[#94A3B8]'}">Cadastrar</button>
+              <button type="button" onclick="setAuthTab('forgot')" class="py-2 rounded-xl text-xs font-extrabold transition ${authTab==='forgot'?'bg-[#FACC15] text-[#09110E]':'text-[#94A3B8]'}">Esqueci</button>
+            </div>
+
+            ${storageNotice}
+
+            ${authTab === 'login' ? `
+              <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-3">
+                <div>
+                  <label class="text-[11px] font-bold text-[#94A3B8]">E-mail</label>
+                  <input id="auth-email" type="email" autocomplete="email" value="${escHtml(authDraft.email)}" oninput="onAuthFieldInput('email', this.value)" placeholder="seuemail@exemplo.com" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-[#94A3B8]">Senha</label>
+                  <input id="auth-pass" type="password" autocomplete="current-password" value="${escHtml(authDraft.pass)}" oninput="onAuthFieldInput('pass', this.value)" placeholder="••••" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+                </div>
+                <label class="flex items-center gap-2 text-xs text-[#94A3B8] cursor-pointer select-none">
+                  <input id="auth-remember" type="checkbox" ${authDraft.remember?'checked':''} onchange="onAuthFieldInput('remember', this.checked)" class="accent-[#10B981] w-4 h-4 rounded" />
+                  <span>💾 Salvar login neste dispositivo</span>
+                </label>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-[#10B981] text-[#09110E] font-black text-sm shadow-lg">Entrar na Conta</button>
+                <div class="text-center pt-1">
+                  <p class="text-[10px] text-[#94A3B8]">Conta exemplo para testar: <b class="text-[#FACC15]">lucas@craquefc.com</b> • senha <b class="text-[#FACC15]">1234</b></p>
+                </div>
+              </form>
+            ` : authTab === 'register' ? `
+              <form onsubmit="event.preventDefault(); handleRegister();" class="space-y-3">
+                <div>
+                  <label class="text-[11px] font-bold text-[#94A3B8]">Seu E-mail</label>
+                  <input id="reg-email" type="email" autocomplete="email" value="${escHtml(authDraft.email)}" oninput="onAuthFieldInput('email', this.value)" placeholder="voce@exemplo.com" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-[#94A3B8]">Crie uma Senha (mín. 4 dígitos)</label>
+                  <input id="reg-pass" type="password" autocomplete="new-password" value="${escHtml(authDraft.pass)}" oninput="onAuthFieldInput('pass', this.value)" placeholder="••••" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+                </div>
+                <label class="flex items-center gap-2 text-xs text-[#94A3B8] cursor-pointer select-none">
+                  <input id="reg-remember" type="checkbox" ${authDraft.remember?'checked':''} onchange="onAuthFieldInput('remember', this.checked)" class="accent-[#10B981] w-4 h-4 rounded" />
+                  <span>💾 Salvar login neste dispositivo</span>
+                </label>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-[#10B981] text-[#09110E] font-black text-sm shadow-lg">Criar Conta e Montar Clube</button>
+              </form>
+            ` : `
+              <div class="space-y-3">
+                ${forgotStep === 1 ? `
+                  <form onsubmit="event.preventDefault(); handleRequestReset();" class="space-y-3">
+                    <p class="text-xs text-[#94A3B8]">Informe seu e-mail cadastrado para gerar o código de 6 dígitos e redefinir sua senha.</p>
+                    <input id="forgot-email" type="email" value="${escHtml(forgotEmailCache || authDraft.email)}" placeholder="seuemail@exemplo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#FACC15]" />
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-[#FACC15] text-[#09110E] font-black text-sm">Gerar Código de Recuperação</button>
+                  </form>
+                ` : `
+                  <form onsubmit="event.preventDefault(); handleConfirmReset();" class="space-y-3">
+                    <div class="p-3 rounded-2xl bg-[#FACC15]/10 border border-[#FACC15]/40 text-xs text-[#FACC15] space-y-1">
+                      <p class="font-extrabold">Código gerado (válido por 15 min):</p>
+                      <p class="text-lg font-black tracking-widest">${forgotDemoCode}</p>
+                      <p class="text-[10px] text-[#94A3B8]">Salvo no banco de dados (o Gerente também pode visualizar e enviar por e-mail).</p>
+                    </div>
+                    <input id="reset-code" type="text" placeholder="Digite o código de 6 dígitos" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+                    <input id="reset-new-pass" type="password" placeholder="Nova senha (mín. 4 dígitos)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-sm text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-[#10B981] text-[#09110E] font-black text-sm">Salvar Nova Senha</button>
+                  </form>
+                `}
+              </div>
+            `}
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-[#94A3B8] pb-2">
+            <span id="auth-clubs-count">${allClubs.length} clubes cadastrados</span>
+            <button type="button" onclick="openManagerEntry()" class="text-[#FACC15] font-extrabold">👑 Painel Gerente</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.handleLogin = async () => {
+      try {
+        const rawEmail = (document.getElementById('auth-email')?.value || authDraft.email || '').trim();
+        const email = normStr(rawEmail);
+        const pass = document.getElementById('auth-pass')?.value ?? authDraft.pass ?? '';
+        const remember = Boolean(document.getElementById('auth-remember')?.checked);
+        if (!email || !pass) return showToast('Preencha e-mail e senha.', 'warn');
+        const acc = allAccounts.find(a => a.emailNorm === email);
+        if (!acc) return showToast('E-mail não encontrado. Clique na aba Cadastrar!', 'error');
+        const h = await hashPassword(pass);
+        if (acc.passwordHash !== h) return showToast('Senha incorreta!', 'error');
+
+        activeAccountId = acc.uid;
+        authDraft = { email: acc.email, pass: '', remember };
+        safeSetItem(LAST_EMAIL_KEY, acc.email);
+        if (remember) safeSetItem(SESSION_KEY, JSON.stringify({ accountId: acc.uid }));
+        else safeRemoveItem(SESSION_KEY);
+
+        syncActiveClubState();
+        renderCurrentView();
+        showToast('Login realizado com sucesso!', 'success');
+      } catch (err) {
+        console.error('Erro no login:', err);
+        showToast('Erro ao entrar na conta. Tente novamente.', 'error');
+      }
+    };
+
+    window.handleRegister = async () => {
+      try {
+        const rawEmail = (document.getElementById('reg-email')?.value || authDraft.email || '').trim();
+        const email = normStr(rawEmail);
+        const pass = document.getElementById('reg-pass')?.value ?? authDraft.pass ?? '';
+        const remember = Boolean(document.getElementById('reg-remember')?.checked);
+        if (!email.includes('@') || !email.includes('.')) return showToast('Digite um e-mail válido.', 'warn');
+        if (pass.length < 4) return showToast('A senha precisa ter pelo menos 4 caracteres.', 'warn');
+        if (allAccounts.some(a => a.emailNorm === email)) return showToast('Este e-mail já está cadastrado! Vá em Entrar.', 'error');
+
+        const uid = 'u_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+        const pwHash = await hashPassword(pass);
+        await dbSet('accounts', uid, {
+          uid, email: rawEmail, emailNorm: email, passwordHash: pwHash,
+          isExample: false, resetCode: null, resetExpiresAt: null, createdAt: Date.now()
+        });
+
+        activeAccountId = uid;
+        authDraft = { email: rawEmail, pass: '', remember };
+        safeSetItem(LAST_EMAIL_KEY, rawEmail);
+        if (remember) safeSetItem(SESSION_KEY, JSON.stringify({ accountId: uid }));
+        else safeRemoveItem(SESSION_KEY);
+
+        clubDraft = createEmptyClubDraft();
+        syncActiveClubState();
+        renderCurrentView();
+        showToast(`Conta ${rawEmail} salva! Agora personalize seu clube.`, 'success');
+      } catch (err) {
+        console.error('Erro no cadastro:', err);
+        showToast('Não foi possível salvar a conta. Tente novamente.', 'error');
+      }
+    };
+
+    window.handleRequestReset = async () => {
+      try {
+        const email = normStr(document.getElementById('forgot-email')?.value);
+        const acc = allAccounts.find(a => a.emailNorm === email);
+        if (!acc) return showToast('E-mail não encontrado no banco de dados.', 'error');
+        const code = String(100000 + Math.floor(Math.random() * 900000));
+        await dbUpdate('accounts', acc.uid, { resetCode: code, resetExpiresAt: Date.now() + 15 * 60000 });
+        forgotEmailCache = email;
+        forgotDemoCode = code;
+        forgotStep = 2;
+        renderAuthScreen();
+        showToast('Código de 6 dígitos gerado!', 'warn');
+      } catch (err) {
+        showToast('Erro ao gerar código.', 'error');
+      }
+    };
+
+    window.handleConfirmReset = async () => {
+      try {
+        const code = (document.getElementById('reset-code')?.value || '').trim();
+        const newPass = document.getElementById('reset-new-pass')?.value || '';
+        const acc = allAccounts.find(a => a.emailNorm === forgotEmailCache);
+        if (!acc || acc.resetCode !== code || Date.now() > (acc.resetExpiresAt || 0)) {
+          return showToast('Código inválido ou expirado.', 'error');
+        }
+        if (newPass.length < 4) return showToast('A nova senha precisa ter pelo menos 4 caracteres.', 'warn');
+        await dbUpdate('accounts', acc.uid, { passwordHash: await hashPassword(newPass), resetCode: null, resetExpiresAt: null });
+        authDraft.email = acc.email;
+        authDraft.pass = '';
+        authTab = 'login'; forgotStep = 1;
+        renderAuthScreen();
+        showToast('Senha redefinida! Faça login com sua nova senha.', 'success');
+      } catch (err) {
+        showToast('Erro ao redefinir senha.', 'error');
+      }
+    };
+
+    window.logoutAccount = () => {
+      activeAccountId = null;
+      myClub = null;
+      lineupDraft = null;
+      hasUnsavedLineup = false;
+      safeRemoveItem(SESSION_KEY);
+      closeModal();
+      renderCurrentView();
+      showToast('Você saiu da conta.', 'info');
+    };
+
+    window.toggleSaveDevice = (checked) => {
+      if (checked && activeAccountId) {
+        safeSetItem(SESSION_KEY, JSON.stringify({ accountId: activeAccountId }));
+        showToast(storageTier === 'localStorage' ? 'Login salvo neste dispositivo!' : 'Sessão mantida enquanto a aba estiver aberta.', 'success');
+      } else {
+        safeRemoveItem(SESSION_KEY);
+        showToast('Login removido deste dispositivo (pedirá senha ao fechar).', 'info');
+      }
+    };
+
+    /* =========================================================================
+       6. CRIAÇÃO E EDITOR VISUAL INTERATIVO DE CLUBE (BRASÃO + CAMISA SVG)
+       ========================================================================= */
+    function createEmptyClubDraft() {
+      return {
+        clubName: '', managerName: '', favTeam: 'Flamengo',
+        crest: { shape:'classic', pattern:'stripes', symbol:'star', corFora:'#10B981', corDentro:'#09110E', corSec:'#FACC15', corSimbolo:'#FFFFFF' },
+        jersey: { style:'stripes', corPrincipal:'#10B981', corSecundaria:'#09110E', corGola:'#FACC15' }
+      };
+    }
+
+    function isClubNameTaken(name) {
+      const n = normStr(name);
+      if (!n) return false;
+      return allClubs.some(c => c.clubNameNorm === n && c.uid !== activeAccountId);
+    }
+
+    function renderColorControl(label, value, fnName, key, isOnb) {
+      return `
+        <div class="bg-[#09110E] border border-[#182922] rounded-xl p-2 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-[#94A3B8]">${label}</span>
+          <div class="flex items-center gap-1">
+            ${QUICK_COLORS.map(col => `
+              <button onclick="${fnName}('${key}','${col}',${isOnb})" class="w-4 h-4 rounded-full border ${value.toLowerCase()===col.toLowerCase()?'border-white scale-110':'border-[#182922]'}" style="background:${col}"></button>
+            `).join('')}
+            <input type="color" value="${value}" onchange="${fnName}('${key}',this.value,${isOnb})" class="w-5 h-5 ml-1" />
+          </div>
+        </div>
+      `;
+    }
+
+    function renderClubEditorBody(isOnb) {
+      const d = clubDraft;
+      const taken = isClubNameTaken(d.clubName);
+      return `
+        <div class="bg-[#111C17] border border-[#182922] rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            ${renderCrestSVG(d.crest, 58)}
+            ${renderJerseySVG(d.jersey, 54)}
+          </div>
+          <button onclick="randomizeClubDraft(${isOnb})" class="px-3 py-2 rounded-xl bg-[#09110E] border border-[#FACC15]/40 text-[#FACC15] text-xs font-extrabold">🎲 Aleatório</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-[#94A3B8]">Nome do seu Clube (único)</label>
+            <input id="club-name-input" type="text" value="${escHtml(d.clubName)}" oninput="onClubNameInput(this.value)" placeholder="Ex.: Esmeralda FC"
+              class="w-full mt-1 px-3 py-2 rounded-xl bg-[#09110E] border ${taken?'border-[#EF4444]':'border-[#182922]'} text-xs text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+            <p id="club-name-warn" class="text-[10px] font-bold text-[#EF4444] mt-0.5 ${taken?'':'hidden'}">Este nome de clube já está em uso!</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-[#94A3B8]">Seu Nome (Cartoleiro)</label>
+              <input type="text" value="${escHtml(d.managerName)}" oninput="onManagerNameInput(this.value)" placeholder="Ex.: João"
+                class="w-full mt-1 px-3 py-2 rounded-xl bg-[#09110E] border border-[#182922] text-xs text-[#F8FAFC] outline-none focus:border-[#10B981]" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#94A3B8]">Time do Coração</label>
+              <select onchange="onFavTeamChange(this.value)" class="w-full mt-1 px-2.5 py-2 rounded-xl bg-[#09110E] border border-[#182922] text-xs text-[#F8FAFC] outline-none">
+                ${FAVORITE_TEAMS.map(t => `<option value="${t}" ${d.favTeam===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-[#09110E] p-1 rounded-xl">
+          <button onclick="setEditorSubTab('brasao',${isOnb})" class="py-1.5 rounded-lg text-xs font-extrabold ${editorSubTab==='brasao'?'bg-[#10B981] text-[#09110E]':'text-[#94A3B8]'}">🛡️ Brasão</button>
+          <button onclick="setEditorSubTab('camisa',${isOnb})" class="py-1.5 rounded-lg text-xs font-extrabold ${editorSubTab==='camisa'?'bg-[#10B981] text-[#09110E]':'text-[#94A3B8]'}">👕 Camisa</button>
+        </div>
+
+        ${editorSubTab === 'brasao' ? `
+          <div class="space-y-2.5">
+            <p class="text-[10px] font-extrabold uppercase text-[#94A3B8]">Formato do Brasão</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${CREST_SHAPES.map(s => `
+                <button onclick="updateDraftCrest('shape','${s.id}',${isOnb})" class="p-2 rounded-xl bg-[#09110E] border ${d.crest.shape===s.id?'border-[#10B981]':'border-[#182922]'} flex flex-col items-center gap-1">
+                  ${renderCrestSVG({...d.crest, shape: s.id}, 30)}
+                  <span class="text-[10px] font-bold">${s.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <p class="text-[10px] font-extrabold uppercase text-[#94A3B8]">Estilo Interno</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${CREST_PATTERNS.map(p => `
+                <button onclick="updateDraftCrest('pattern','${p.id}',${isOnb})" class="p-2 rounded-xl bg-[#09110E] border ${d.crest.pattern===p.id?'border-[#10B981]':'border-[#182922]'} flex flex-col items-center gap-1">
+                  ${renderCrestSVG({...d.crest, pattern: p.id}, 28)}
+                  <span class="text-[10px] font-bold">${p.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <p class="text-[10px] font-extrabold uppercase text-[#94A3B8]">Símbolo Central</p>
+            <div class="grid grid-cols-6 gap-1.5">
+              ${CREST_SYMBOLS.map(s => `
+                <button onclick="updateDraftCrest('symbol','${s.id}',${isOnb})" class="py-1.5 rounded-xl bg-[#09110E] border ${d.crest.symbol===s.id?'border-[#FACC15] text-[#FACC15]':'border-[#182922]'} text-sm font-black">${s.label}</button>
+              `).join('')}
+            </div>
+            <div class="space-y-1.5">
+              ${renderColorControl('Cor da Borda', d.crest.corFora, 'updateDraftCrest', 'corFora', isOnb)}
+              ${renderColorControl('Cor de Dentro', d.crest.corDentro, 'updateDraftCrest', 'corDentro', isOnb)}
+              ${renderColorControl('Cor do Padrão', d.crest.corSec, 'updateDraftCrest', 'corSec', isOnb)}
+              ${renderColorControl('Cor do Símbolo', d.crest.corSimbolo, 'updateDraftCrest', 'corSimbolo', isOnb)}
+            </div>
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            <p class="text-[10px] font-extrabold uppercase text-[#94A3B8]">Modelo da Camisa</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${JERSEY_STYLES.map(s => `
+                <button onclick="updateDraftJersey('style','${s.id}',${isOnb})" class="p-2 rounded-xl bg-[#09110E] border ${d.jersey.style===s.id?'border-[#10B981]':'border-[#182922]'} flex flex-col items-center gap-1">
+                  ${renderJerseySVG({...d.jersey, style: s.id}, 32)}
+                  <span class="text-[10px] font-bold">${s.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="space-y-1.5">
+              ${renderColorControl('Cor Principal', d.jersey.corPrincipal, 'updateDraftJersey', 'corPrincipal', isOnb)}
+              ${renderColorControl('Cor Secundária', d.jersey.corSecundaria, 'updateDraftJersey', 'corSecundaria', isOnb)}
+              ${renderColorControl('Gola e Mangas', d.jersey.corGola, 'updateDraftJersey', 'corGola', isOnb)}
+            </div>
+          </div>
+        `}
+      `;
+    }
+
+    function renderOnboardingScreen() {
+      if (!clubDraft) clubDraft = createEmptyClubDraft();
+      const acc = allAccounts.find(a => a.uid === activeAccountId);
+      document.getElementById('onboarding-screen').innerHTML = `
+        <div class="p-4 space-y-4 overflow-y-auto flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-lg font-black text-[#10B981]">Crie seu Clube</h2>
+              <p class="text-[11px] text-[#94A3B8] truncate">Conta salva: <b class="text-[#F8FAFC]">${escHtml(acc?.email || authDraft.email || '')}</b></p>
+            </div>
+            <button onclick="logoutAccount()" class="px-2.5 py-1.5 rounded-xl bg-[#111C17] border border-[#182922] text-[11px] font-bold text-[#94A3B8] shrink-0">Sair</button>
+          </div>
+          ${renderClubEditorBody(true)}
+          <button onclick="saveClubDraft(true)" class="w-full py-3.5 rounded-2xl bg-[#10B981] text-[#09110E] font-black text-sm shadow-lg">Confirmar e Entrar no App</button>
+        </div>
+      `;
+    }
+
+    window.openClubEditorModal = () => {
+      if (!myClub) return;
+      clubDraft = {
+        clubName: myClub.clubName, managerName: myClub.managerName, favTeam: myClub.favTeam,
+        crest: { ...myClub.crest }, jersey: { ...myClub.jersey }
+      };
+      renderClubEditorModal();
+    };
+
+    function renderClubEditorModal() {
+      openModal(`
+        <div class="p-4 border-b border-[#182922] flex items-center justify-between shrink-0">
+          <h3 class="font-extrabold text-sm text-[#10B981]">Editar Meu Clube</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-[#09110E] text-[#94A3B8] font-bold">✕</button>
+        </div>
+        <div class="p-4 space-y-3 overflow-y-auto flex-1">${renderClubEditorBody(false)}</div>
+        <div class="p-3 border-t border-[#182922] bg-[#09110E] shrink-0">
+          <button onclick="saveClubDraft(false)" class="w-full py-3 rounded-2xl bg-[#10B981] text-[#09110E] font-black text-sm">Salvar Alterações</button>
+        </div>
+      `);
+    }
+
+    window.onClubNameInput = (val) => {
+      clubDraft.clubName = val;
+      const warn = document.getElementById('club-name-warn');
+      if (warn) warn.classList.toggle('hidden', !isClubNameTaken(val));
+    };
+    window.onManagerNameInput = (val) => { clubDraft.managerName = val; };
+    window.onFavTeamChange = (val) => { clubDraft.favTeam = val; };
+    window.setEditorSubTab = (tab, isOnb) => { editorSubTab = tab; isOnb ? renderOnboardingScreen() : renderClubEditorModal(); };
+    window.updateDraftCrest = (k, v, isOnb) => { clubDraft.crest[k] = v; isOnb ? renderOnboardingScreen() : renderClubEditorModal(); };
+    window.updateDraftJersey = (k, v, isOnb) => { clubDraft.jersey[k] = v; isOnb ? renderOnboardingScreen() : renderClubEditorModal(); };
+    window.randomizeClubDraft = (isOnb) => {
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      clubDraft.crest = { shape: pick(CREST_SHAPES).id, pattern: pick(CREST_PATTERNS).id, symbol: pick(CREST_SYMBOLS).id, corFora: pick(QUICK_COLORS), corDentro: pick(QUICK_COLORS), corSec: pick(QUICK_COLORS), corSimbolo: pick(QUICK_COLORS) };
+      clubDraft.jersey = { style: pick(JERSEY_STYLES).id, corPrincipal: pick(QUICK_COLORS), corSecundaria: pick(QUICK_COLORS), corGola: pick(QUICK_COLORS) };
+      isOnb ? renderOnboardingScreen() : renderClubEditorModal();
+    };
+
+    window.saveClubDraft = async (isOnb) => {
+      try {
+        const name = (clubDraft.clubName || '').trim();
+        const mgr = (clubDraft.managerName || '').trim();
+        if (name.length < 3) return showToast('O nome do clube precisa ter pelo menos 3 letras.', 'warn');
+        if (mgr.length < 2) return showToast('Digite o seu nome de cartoleiro.', 'warn');
+        if (isClubNameTaken(name)) return showToast('Já existe um clube com este nome!', 'error');
+
+        if (isOnb) {
+          const acc = allAccounts.find(a => a.uid === activeAccountId);
+          const shortId = '#CRQ-' + (1000 + Math.floor(Math.random() * 9000));
+          await dbSet('clubs', activeAccountId, {
+            uid: activeAccountId, shortId, email: acc?.email || authDraft.email || '', isExample: false,
+            clubName: name, clubNameNorm: normStr(name), managerName: mgr, favTeam: clubDraft.favTeam,
+            crest: clubDraft.crest, jersey: clubDraft.jersey,
+            patrimonio: 100, cartoletasDisponiveis: 100, totalPoints: 0, lastPoints: 0,
+            formation: '4-3-3', lineup: [], captainId: null, bench: {}, luxurySubId: null,
+            isReady: false, history: [], updatedAt: Date.now()
+          });
+          syncActiveClubState();
+          renderCurrentView();
+          showToast(`Clube ${name} criado! Escale seus titulares e reservas.`, 'success');
+        } else {
+          await dbUpdate('clubs', activeAccountId, {
+            clubName: name, clubNameNorm: normStr(name), managerName: mgr, favTeam: clubDraft.favTeam,
+            crest: clubDraft.crest, jersey: clubDraft.jersey, updatedAt: Date.now()
+          });
+          closeModal();
+          renderApp();
+          showToast('Clube atualizado!', 'success');
+        }
+      } catch (err) {
+        console.error('Erro ao salvar clube:', err);
+        showToast('Erro ao salvar clube. Tente novamente.', 'error');
+      }
+    };
+
+    /* =========================================================================
+       7. LÓGICA DE ESCALAÇÃO (TITULARES, BANCO DE RESERVAS E RESERVA DE LUXO)
+       ========================================================================= */
+    function normalizeBenchObj(raw) {
+      const out = {};
+      BENCH_POSITIONS.forEach(pos => { if (raw?.[pos] != null) out[pos] = Number(raw[pos]); });
+      return out;
+    }
+
+    function syncDraftFromClub(club) {
+      if (!club) { lineupDraft = null; hasUnsavedLineup = false; return; }
+      lineupDraft = {
+        formation: club.formation || '4-3-3',
+        lineup: [...(club.lineup || [])],
+        captainId: club.captainId || null,
+        bench: normalizeBenchObj(club.bench),
+        luxurySubId: club.luxurySubId || null
+      };
+      hasUnsavedLineup = false;
+    }
+
+    function getWorkingClub() {
+      if (!myClub) return null;
+      if (!lineupDraft) syncDraftFromClub(myClub);
+      return { ...myClub, ...lineupDraft };
+    }
+
+    function isDraftDifferentFromSaved() {
+      if (!myClub || !lineupDraft) return false;
+      if (lineupDraft.formation !== (myClub.formation || '4-3-3')) return true;
+      if ((lineupDraft.captainId || null) !== (myClub.captainId || null)) return true;
+      if ((lineupDraft.luxurySubId || null) !== (myClub.luxurySubId || null)) return true;
+      const a = [...(myClub.lineup || [])].sort((x, y) => x - y);
+      const b = [...(lineupDraft.lineup || [])].sort((x, y) => x - y);
+      if (a.length !== b.length || a.some((v, i) => v !== b[i])) return true;
+      const sb = normalizeBenchObj(myClub.bench);
+      const db = normalizeBenchObj(lineupDraft.bench);
+      return BENCH_POSITIONS.some(pos => (sb[pos] || null) !== (db[pos] || null));
+    }
+
+    const getPlayer = (id) => (gameState?.players || []).find(p => p.id === id);
+    const getTeamCost = (club = getWorkingClub()) => round2((club?.lineup || []).reduce((s, id) => s + (getPlayer(id)?.price || 0), 0));
+    const getBalance = (club = getWorkingClub()) => round2((club?.patrimonio || 100) - getTeamCost(club));
+    const getLineupByPos = (pos, club = getWorkingClub()) => (club?.lineup || []).map(getPlayer).filter(p => p && p.pos === pos);
+    const getMaxForPos = (pos, form = getWorkingClub()?.formation || '4-3-3') => pos === 'TEC' ? 1 : (FORMATIONS[form]?.[pos] || 0);
+    const isBenchPosEnabled = (pos, form = getWorkingClub()?.formation || '4-3-3') => (FORMATIONS[form]?.[pos] || 0) > 0;
+    const getBenchIds = (club = getWorkingClub()) => Object.values(normalizeBenchObj(club?.bench));
+    const getBenchCount = (club = getWorkingClub()) => getBenchIds(club).length;
+    const getEnabledBenchCount = (form = getWorkingClub()?.formation || '4-3-3') => BENCH_POSITIONS.filter(p => isBenchPosEnabled(p, form)).length;
+
+    function getBenchMaxPrice(pos, club = getWorkingClub()) {
+      if (!club || !isBenchPosEnabled(pos, club.formation)) return null;
+      const starters = getLineupByPos(pos, club);
+      if (starters.length < getMaxForPos(pos, club.formation)) return null;
+      return round2(Math.min(...starters.map(p => p.price)));
+    }
+
+    function sanitizeDraftBench() {
+      if (!lineupDraft) return [];
+      const removed = [];
+      const clean = normalizeBenchObj(lineupDraft.bench);
+      const work = getWorkingClub();
+      BENCH_POSITIONS.forEach(pos => {
+        const bid = clean[pos];
+        if (!bid) return;
+        const p = getPlayer(bid);
+        const maxP = getBenchMaxPrice(pos, work);
+        if (!p || p.pos !== pos || !isBenchPosEnabled(pos, lineupDraft.formation) || lineupDraft.lineup.includes(bid) || maxP === null || p.price > maxP) {
+          if (p) removed.push(p.name);
+          delete clean[pos];
+        }
+      });
+      lineupDraft.bench = clean;
+      if (lineupDraft.luxurySubId && !Object.values(clean).includes(lineupDraft.luxurySubId)) lineupDraft.luxurySubId = null;
+      return removed;
+    }
+
+    function getLineupDiagnostics(club = myClub) {
+      if (!club) return { isReady: false, missing: [], warnings: [], count: 0 };
+      const limits = { ...FORMATIONS[club.formation || '4-3-3'], TEC: 1 };
+      const missing = [];
+      ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA', 'TEC'].forEach(pos => {
+        const diff = (limits[pos] || 0) - getLineupByPos(pos, club).length;
+        if (diff > 0) missing.push(`${diff} ${pos}`);
+      });
+      const warnings = (club.lineup || []).map(getPlayer).filter(p => p && p.status !== 'PROVAVEL');
+      const hasCap = Boolean(club.captainId && (club.lineup || []).includes(club.captainId));
+      return { isReady: missing.length === 0 && hasCap, missing, hasCap, warnings, count: (club.lineup || []).length };
+    }
+
+    function getMatchInfoForClub(clubId) {
+      const m = (gameState?.matches || []).find(x => x.home === clubId || x.away === clubId);
+      if (!m) return clubId;
+      return m.home === clubId ? `Casa x ${m.away}` : `Fora x ${m.home}`;
+    }
+
+    window.buyPlayer = (id) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const work = getWorkingClub();
+      const p = getPlayer(id);
+      if (!p || !work) return;
+      if (work.lineup.includes(id)) return showToast(`${p.name} já está escalado.`);
+      if (getLineupByPos(p.pos, work).length >= getMaxForPos(p.pos, work.formation)) return showToast(`Sem vaga de ${p.pos} no ${work.formation}.`, 'error');
+      if (getBalance(work) < p.price) return showToast(`Faltam C$ ${round2(p.price - getBalance(work)).toFixed(2)}.`, 'error');
+      lineupDraft.lineup = [...work.lineup, id];
+      if (!lineupDraft.captainId && p.pos !== 'TEC') lineupDraft.captainId = id;
+      sanitizeDraftBench();
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      renderApp();
+      showToast(`${p.name} adicionado na prévia! Clique em Salvar.`, 'info');
+    };
+
+    window.sellPlayer = (id) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const work = getWorkingClub();
+      const p = getPlayer(id);
+      if (!p || !work) return;
+      const next = work.lineup.filter(x => x !== id);
+      lineupDraft.lineup = next;
+      if (lineupDraft.captainId === id) lineupDraft.captainId = next.find(x => getPlayer(x)?.pos !== 'TEC') || null;
+      sanitizeDraftBench();
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      closeModal();
+      renderApp();
+      showToast(`${p.name} removido da prévia. Salve para confirmar.`, 'info');
+    };
+
+    window.setCaptain = (id) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const p = getPlayer(id);
+      if (!p || p.pos === 'TEC') return;
+      lineupDraft.captainId = id;
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      closeModal();
+      renderApp();
+      showToast(`👑 ${p.name} definido como Capitão (1.5x)! Salve para confirmar.`, 'warn');
+    };
+
+    window.changeFormation = (newForm) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const work = getWorkingClub();
+      const limits = FORMATIONS[newForm];
+      const counts = { GOL:0, LAT:0, ZAG:0, MEI:0, ATA:0, TEC:0 };
+      const kept = [];
+      work.lineup.forEach(id => {
+        const p = getPlayer(id);
+        if (!p) return;
+        const max = p.pos === 'TEC' ? 1 : (limits[p.pos] || 0);
+        if (counts[p.pos] < max) { counts[p.pos]++; kept.push(id); }
+      });
+      lineupDraft.formation = newForm;
+      lineupDraft.lineup = kept;
+      lineupDraft.captainId = (work.captainId && kept.includes(work.captainId)) ? work.captainId : (kept.find(id => getPlayer(id)?.pos !== 'TEC') || null);
+      sanitizeDraftBench();
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      renderApp();
+      showToast(`Esquema alterado para ${newForm}. Salve para confirmar.`, 'info');
+    };
+
+    window.setBenchPlayer = (pos, id) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const work = getWorkingClub();
+      const p = getPlayer(id);
+      if (!work || !p) return;
+      if (!isBenchPosEnabled(pos, work.formation)) return showToast(`Sem vaga de ${pos} no ${work.formation}.`, 'error');
+      if (work.lineup.includes(id)) return showToast(`${p.name} já é titular!`, 'error');
+      const maxP = getBenchMaxPrice(pos, work);
+      if (maxP === null) return showToast(`Complete os titulares de ${pos} primeiro.`, 'warn');
+      if (p.price > maxP) return showToast(`O reserva precisa custar até C$ ${maxP.toFixed(2)}.`, 'error');
+      const prevId = lineupDraft.bench?.[pos] || null;
+      lineupDraft.bench = { ...normalizeBenchObj(lineupDraft.bench), [pos]: id };
+      if (lineupDraft.luxurySubId === prevId || !lineupDraft.luxurySubId) lineupDraft.luxurySubId = id;
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      closeModal();
+      renderApp();
+      showToast(`${p.name} escalado no banco! Lembre de salvar.`, 'success');
+    };
+
+    window.removeBenchPlayer = (pos) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const clean = normalizeBenchObj(lineupDraft.bench);
+      const removedId = clean[pos];
+      if (!removedId) return;
+      delete clean[pos];
+      lineupDraft.bench = clean;
+      if (lineupDraft.luxurySubId === removedId) lineupDraft.luxurySubId = null;
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      closeModal();
+      renderApp();
+      showToast(`Reserva de ${pos} removido da prévia.`, 'info');
+    };
+
+    window.setLuxurySub = (id) => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      lineupDraft.luxurySubId = id;
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      closeModal();
+      renderApp();
+      showToast(`⭐ ${getPlayer(id)?.name || 'Reserva'} definido como Reserva de Luxo!`, 'warn');
+    };
+
+    window.saveLineupChanges = async () => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      if (!lineupDraft || !myClub) return;
+      if (lineupDraft.lineup.length === 0) {
+        return showToast((myClub.lineup || []).length > 0 ? 'Não é possível salvar vazia! Sua última escalação salva continua valendo.' : 'Escale pelo menos um jogador antes de salvar.', 'warn');
+      }
+      sanitizeDraftBench();
+      const cost = getTeamCost(getWorkingClub());
+      const avail = round2(myClub.patrimonio - cost);
+      const diag = getLineupDiagnostics(getWorkingClub());
+      await dbUpdate('clubs', activeAccountId, {
+        lineup: lineupDraft.lineup, captainId: lineupDraft.captainId, formation: lineupDraft.formation,
+        bench: normalizeBenchObj(lineupDraft.bench), luxurySubId: lineupDraft.luxurySubId,
+        cartoletasDisponiveis: avail, isReady: diag.isReady, updatedAt: Date.now()
+      });
+      hasUnsavedLineup = false;
+      renderApp();
+      showToast(`Escalação (${lineupDraft.lineup.length}/12) + Banco (${getBenchCount(getWorkingClub())}) salvos!`, 'success');
+    };
+
+    window.restoreSavedLineup = () => {
+      syncDraftFromClub(myClub);
+      renderApp();
+      showToast('Última escalação salva restaurada!', 'info');
+    };
+
+    window.openDeleteLineupConfirm = () => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      openModal(`
+        <div class="p-5 space-y-4 text-center">
+          <p class="text-3xl">🗑️</p>
+          <div>
+            <h3 class="font-black text-base">Apagar prévia do campinho?</h3>
+            <p class="text-xs text-[#94A3B8] mt-1">Isso limpa titulares e reservas apenas na prévia. Sua <b>última escalação salva</b> continua protegida até você salvar uma nova.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="py-2.5 rounded-xl bg-[#09110E] border border-[#182922] text-xs font-bold">Cancelar</button>
+            <button onclick="confirmDeleteLineup()" class="py-2.5 rounded-xl bg-[#EF4444] text-white text-xs font-black">Limpar Prévia</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.confirmDeleteLineup = () => {
+      lineupDraft = { formation: lineupDraft?.formation || '4-3-3', lineup: [], captainId: null, bench: {}, luxurySubId: null };
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      closeModal();
+      renderApp();
+      showToast('Prévia limpa! Sua última escalação salva continua valendo.', 'info');
+    };
+
+    window.autoLineup = () => {
+      if (!gameState.marketOpen) return showToast('Mercado fechado!', 'warn');
+      const work = getWorkingClub();
+      const limits = { ...FORMATIONS[work.formation], TEC: 1 };
+      const missing = [];
+      ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA', 'TEC'].forEach(pos => {
+        const need = (limits[pos] || 0) - getLineupByPos(pos, work).length;
+        for (let i = 0; i < need; i++) missing.push(pos);
+      });
+      const temp = [...work.lineup];
+      const added = [];
+      let rem = getBalance(work);
+
+      for (const pos of missing) {
+        const prov = gameState.players.filter(p => p.pos === pos && p.status === 'PROVAVEL' && !temp.includes(p.id)).sort((a, b) => a.price - b.price);
+        if (!prov[0]) return showToast(`Sem atletas PROVÁVEIS para ${pos}.`, 'error');
+        if (prov[0].price > rem) return showToast('Saldo insuficiente para completar todas as 12 vagas.', 'error');
+        temp.push(prov[0].id);
+        added.push({ pos, id: prov[0].id });
+        rem = round2(rem - prov[0].price);
+      }
+      for (const slot of added.sort(() => Math.random() - 0.5)) {
+        if (rem < 0.5) break;
+        const cur = getPlayer(slot.id);
+        const up = gameState.players.filter(p => p.pos === slot.pos && p.status === 'PROVAVEL' && !temp.includes(p.id) && p.price > cur.price && p.price <= round2(cur.price + rem)).sort((a, b) => b.price - a.price);
+        if (up[0]) {
+          const pick = up[Math.floor(Math.random() * Math.min(3, up.length))];
+          temp[temp.indexOf(cur.id)] = pick.id;
+          slot.id = pick.id;
+          rem = round2(rem + cur.price - pick.price);
+        }
+      }
+      const field = temp.map(getPlayer).filter(p => p && p.pos !== 'TEC').sort((a, b) => b.price - a.price);
+      lineupDraft.lineup = temp;
+      lineupDraft.captainId = (work.captainId && temp.includes(work.captainId) && getPlayer(work.captainId)?.pos !== 'TEC') ? work.captainId : (field[0]?.id || null);
+      sanitizeDraftBench();
+
+      // Preenche Banco de Reservas com PROVÁVEIS <= menor titular
+      const nextBench = normalizeBenchObj(lineupDraft.bench);
+      const updated = getWorkingClub();
+      BENCH_POSITIONS.forEach(pos => {
+        if (!isBenchPosEnabled(pos, updated.formation) || nextBench[pos]) return;
+        const maxP = getBenchMaxPrice(pos, updated);
+        if (maxP === null) return;
+        const cands = gameState.players.filter(p => p.pos === pos && p.status === 'PROVAVEL' && !temp.includes(p.id) && p.price <= maxP).sort((a, b) => b.price - a.price);
+        if (cands[0]) nextBench[pos] = cands[0].id;
+      });
+      lineupDraft.bench = nextBench;
+      if (!lineupDraft.luxurySubId || !Object.values(nextBench).includes(lineupDraft.luxurySubId)) {
+        const bList = Object.values(nextBench).map(getPlayer).filter(Boolean).sort((a, b) => b.price - a.price);
+        lineupDraft.luxurySubId = nextBench.ATA || nextBench.MEI || bList[0]?.id || null;
+      }
+      hasUnsavedLineup = isDraftDifferentFromSaved();
+      renderApp();
+      showToast('Prévia gerada (11 + TEC + Banco)! Clique em Salvar Escalação.', 'warn');
+    };
+
+    /* =========================================================================
+       8. LIGAS (CORRIDA 4-20, POR PONTOS ILIMITADA, 1x1 8-20, MATA-MATA C/ FOLGA)
+       ========================================================================= */
+    function getRacePointsTable(n) {
+      if (n <= 4) return [10, 6, 4, 2];
+      if (n <= 6) return [15, 10, 7, 5, 3, 1];
+      if (n <= 8) return [20, 14, 10, 7, 5, 3, 2, 1];
+      if (n <= 12) return [25, 18, 14, 11, 9, 7, 5, 4, 3, 2, 1, 0];
+      return [30, 22, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
+    }
+
+    function buildKnockoutRound(uids) {
+      const shuffled = [...uids].sort(() => Math.random() - 0.5);
+      let byeUid = null;
+      if (shuffled.length % 2 === 1) byeUid = shuffled.pop();
+      const ties = [];
+      for (let i = 0; i < shuffled.length; i += 2) {
+        ties.push({ a: shuffled[i], b: shuffled[i + 1], scoreA: null, scoreB: null, winner: null });
+      }
+      return { ties, byeUid, finished: false };
+    }
+
+    /* =========================================================================
+       9. SIMULADOR OFICIAL DA RODADA (SCOUTS, MPV, BANCO + RESERVA DE LUXO, LIGAS)
+       ========================================================================= */
+    window.simulateOfficialRound = async () => {
+      if (!gameState) return;
+      const nextMatches = (gameState.matches || []).map(m => ({
+        ...m, homeGoals: Math.floor(Math.random() * 4), awayGoals: Math.floor(Math.random() * 4)
+      }));
+
+      const playerRoundData = {};
+      const priceChanges = {};
+      const updatedPlayers = gameState.players.map(p => {
+        const played = p.status === 'PROVAVEL' ? Math.random() > 0.08 : (p.status === 'DUVIDA' ? Math.random() > 0.55 : false);
+        let pts = 0;
+        let scoutsText = 'Não atuou';
+        if (played) {
+          if (p.pos === 'GOL') {
+            const defs = Math.floor(Math.random() * 5);
+            const sg = Math.random() > 0.58;
+            pts = round2(defs * 1.5 + (sg ? 5 : -1.5) + (Math.random() * 2 - 0.5));
+            scoutsText = `${defs}D${sg ? ' • SG' : ''}`;
+          } else if (p.pos === 'TEC') {
+            pts = round2(3 + Math.random() * 7);
+            scoutsText = 'Média do time';
+          } else {
+            const g = Math.random() > (p.pos === 'ATA' ? 0.65 : 0.82) ? 1 : 0;
+            const a = Math.random() > 0.78 ? 1 : 0;
+            const ds = Math.floor(Math.random() * (p.pos === 'ZAG' || p.pos === 'LAT' ? 4 : 2));
+            const ca = Math.random() > 0.8 ? 1 : 0;
+            pts = round2(g * 8 + a * 5 + ds * 1.2 - ca * 1 + (Math.random() * 3 - 0.5));
+            scoutsText = [g ? `${g}G` : '', a ? `${a}A` : '', ds ? `${ds}DS` : '', ca ? 'CA' : ''].filter(Boolean).join(' • ') || 'Participação';
+          }
+        }
+        const oldPrice = p.price;
+        let newPrice = oldPrice;
+        if (played) {
+          let delta = round2((pts - p.mpv) * 0.28);
+          delta = Math.max(-oldPrice * 0.35, Math.min(oldPrice * 0.45, delta));
+          newPrice = round2(Math.max(1, oldPrice + delta));
+        }
+        const varMoney = round2(newPrice - oldPrice);
+        const newGames = (p.games || 0) + (played ? 1 : 0);
+        const newAvg = played ? round2(((p.avgPoints || 0) * (p.games || 0) + pts) / newGames) : (p.avgPoints || 0);
+        const nextRound = gameState.round + 1;
+        playerRoundData[p.id] = { played, points: pts, scoutsText };
+        priceChanges[p.id] = { oldPrice, newPrice, varMoney };
+        return {
+          ...p, price: newPrice, lastPoints: played ? pts : 0, lastVar: varMoney,
+          avgPoints: newAvg, games: newGames, mpv: calcMpv(newPrice, played ? pts : p.lastPoints, newAvg, nextRound)
+        };
+      });
+
+      const scoresByUid = {};
+      for (const club of allClubs) {
+        let oldCost = 0, newCost = 0;
+        const starterEntries = (club.lineup || []).map(id => {
+          const p = updatedPlayers.find(x => x.id === id);
+          const d = playerRoundData[id] || { played: false, points: 0, scoutsText: 'Não atuou' };
+          const pc = priceChanges[id] || { oldPrice: p?.price || 0, newPrice: p?.price || 0, varMoney: 0 };
+          oldCost += pc.oldPrice; newCost += pc.newPrice;
+          return {
+            id, name: p?.name || 'Atleta', pos: p?.pos || '', club: p?.club || '',
+            played: d.played, rawPoints: d.points, scoutsText: d.scoutsText,
+            varMoney: pc.varMoney, isCap: id === club.captainId, countsForScore: true, subTag: null
+          };
+        });
+
+        const cBench = normalizeBenchObj(club.bench);
+        const luxId = club.luxurySubId || null;
+        const usedBench = new Set();
+        const entered = [];
+
+        // A) Substituição por ausência
+        BENCH_POSITIONS.forEach(pos => {
+          const bid = cBench[pos];
+          if (!bid) return;
+          const bp = updatedPlayers.find(x => x.id === bid);
+          const bd = playerRoundData[bid];
+          if (!bp || !bd || !bd.played) return;
+          const absent = starterEntries.filter(s => s.pos === pos && !s.played && s.countsForScore).sort((a, b) => (b.isCap ? 1 : 0) - (a.isCap ? 1 : 0));
+          if (!absent[0]) return;
+          absent[0].countsForScore = false;
+          absent[0].subTag = `Saiu (não jogou) → ${bp.name}`;
+          usedBench.add(bid);
+          entered.push({
+            id: bid, name: bp.name, pos: bp.pos, club: bp.club, played: true,
+            rawPoints: bd.points, scoutsText: bd.scoutsText, varMoney: 0,
+            isCap: absent[0].isCap, countsForScore: true, subTag: `🔄 Banco entrou por ${absent[0].name}`
+          });
+        });
+
+        // B) Reserva de Luxo
+        if (luxId && !usedBench.has(luxId) && Object.values(cBench).includes(luxId)) {
+          const lp = updatedPlayers.find(x => x.id === luxId);
+          const ld = playerRoundData[luxId];
+          if (lp && ld && ld.played) {
+            const worst = starterEntries.filter(s => s.pos === lp.pos && s.countsForScore && s.played).sort((a, b) => a.rawPoints - b.rawPoints)[0];
+            if (worst && ld.points > worst.rawPoints) {
+              worst.countsForScore = false;
+              worst.subTag = `Saiu p/ Reserva de Luxo (${lp.name})`;
+              usedBench.add(luxId);
+              entered.push({
+                id: luxId, name: lp.name, pos: lp.pos, club: lp.club, played: true,
+                rawPoints: ld.points, scoutsText: ld.scoutsText, varMoney: 0,
+                isCap: worst.isCap, countsForScore: true, subTag: `⭐ Reserva de Luxo entrou por ${worst.name}`
+              });
+            }
+          }
+        }
+
+        let pts = 0;
+        const breakdown = [...starterEntries, ...entered].map(e => {
+          const finalPoints = e.countsForScore ? (e.isCap ? round2(e.rawPoints * 1.5) : round2(e.rawPoints)) : 0;
+          if (e.countsForScore) pts = round2(pts + finalPoints);
+          return { name: e.name, pos: e.pos, club: e.club, isCap: e.isCap, finalPoints, scoutsText: e.scoutsText, countsForScore: e.countsForScore, subTag: e.subTag };
+        });
+
+        const newPat = round2(round2((club.patrimonio || 100) - oldCost) + newCost);
+        scoresByUid[club.uid] = pts;
+        const hist = [...(club.history || []), { round: gameState.round, points: pts, patrimonio: newPat, breakdown }];
+        await dbUpdate('clubs', club.uid, {
+          patrimonio: newPat, cartoletasDisponiveis: round2(newPat - newCost),
+          lastPoints: pts, totalPoints: round2((club.totalPoints || 0) + pts), history: hist, updatedAt: Date.now()
+        });
+      }
+
+      // Atualiza Ligas
+      for (const lg of allLeagues) {
+        const mems = lg.members || [];
+        const st = { ...(lg.standings || {}) };
+        mems.forEach(uid => { if (!st[uid]) st[uid] = { pts: 0, w: 0, d: 0, l: 0, podiums: 0 }; });
+
+        if (lg.type === 'race' && mems.length >= 4) {
+          const table = getRacePointsTable(mems.length);
+          const ranked = [...mems].sort((a, b) => (scoresByUid[b] || 0) - (scoresByUid[a] || 0));
+          ranked.forEach((uid, idx) => {
+            const gain = table[idx] || 0;
+            st[uid].pts = (st[uid].pts || 0) + gain;
+            if (idx < 3) st[uid].podiums = (st[uid].podiums || 0) + 1;
+          });
+          await dbUpdate('leagues', lg.id, { standings: st, lastStage: ranked.slice(0, 3).map(u => ({ uid: u, score: scoresByUid[u] || 0 })) });
+        } else if (lg.type === 'h2h' && mems.length >= 8) {
+          const sh = [...mems].sort(() => Math.random() - 0.5);
+          for (let i = 0; i + 1 < sh.length; i += 2) {
+            const a = sh[i], b = sh[i + 1];
+            const sa = scoresByUid[a] || 0, sb = scoresByUid[b] || 0;
+            if (sa > sb) { st[a].pts += 3; st[a].w++; st[b].l++; }
+            else if (sb > sa) { st[b].pts += 3; st[b].w++; st[a].l++; }
+            else { st[a].pts += 1; st[b].pts += 1; st[a].d++; st[b].d++; }
+          }
+          await dbUpdate('leagues', lg.id, { standings: st });
+        } else if (lg.type === 'knockout' && mems.length >= 2) {
+          let br = lg.bracket;
+          if (!br || br.champion) br = { rounds: [buildKnockoutRound(mems)], champion: null };
+          const cur = br.rounds[br.rounds.length - 1];
+          const winners = [];
+          if (cur.byeUid) winners.push(cur.byeUid);
+          cur.ties.forEach(t => {
+            t.scoreA = scoresByUid[t.a] || 0;
+            t.scoreB = scoresByUid[t.b] || 0;
+            t.winner = t.scoreA >= t.scoreB ? t.a : t.b;
+            winners.push(t.winner);
+          });
+          cur.finished = true;
+          if (winners.length === 1) br.champion = winners[0];
+          else br.rounds.push(buildKnockoutRound(winners));
+          await dbUpdate('leagues', lg.id, { bracket: br });
+        }
+      }
+
+      const nextRound = gameState.round + 1;
+      await dbSet('meta', 'state', { round: nextRound, marketOpen: true, players: updatedPlayers, matches: generateMatches(nextRound), lastMatches: nextMatches, updatedAt: Date.now() });
+      hasUnsavedLineup = false;
+      syncActiveClubState();
+      closeModal();
+      renderApp();
+      showToast(`Rod
