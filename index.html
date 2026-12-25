@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
@@ -9,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Craque FC" />
   <title>Craque FC — Fantasy 2026/27</title>
 
-  <!-- Manifesto PWA embutido para tela cheia no celular/tablet -->
+  <!-- Manifesto PWA embutido -->
   <link rel="manifest" href='data:application/manifest+json,{"name":"Craque FC","short_name":"Craque FC","display":"standalone","background_color":"#07110D","theme_color":"#10B981","start_url":"./"}' />
 
   <!-- Tailwind CSS e Fonte Inter -->
@@ -31,7 +32,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Campo de futebol estilizado */
+    /* Campinho de futebol */
     .pitch-bg {
       background:
         repeating-linear-gradient(
@@ -50,11 +51,11 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .anim-fade-up { animation: fadeUp 0.22s ease-out both; }
+    .anim-fade-up { animation: fadeUp 0.2s ease-out both; }
   </style>
 </head>
 <body class="bg-[#07110D] text-slate-100 antialiased selection:bg-emerald-500/30">
-  <!-- Raiz da aplicação -->
+  <!-- Raiz principal -->
   <div id="app-root" class="min-h-screen"></div>
 
   <!-- Modal e Toasts globais -->
@@ -97,15 +98,12 @@
       measurementId: "G-HLZZCC4PP7"
     };
 
-    // Somente este e-mail vê o 5º ícone (👑 Gerente)
     const MANAGER_EMAILS = ['gabrieljpozzer@gmail.com'];
-    const LOCAL_META_KEY = 'craque_fc_meta_v2630';
-    const LOCAL_CLUBS_KEY = 'craque_fc_clubs_v2630';
-    const LOCAL_LEAGUES_KEY = 'craque_fc_leagues_v2630';
 
     let fbApp = null, fbAuth = null, fbDb = null;
     let cloudConnected = false;
     let unsubMeta = null, unsubClubs = null, unsubLeagues = null;
+    let liveTimerInterval = null;
 
     try {
       fbApp = initializeApp(firebaseConfig);
@@ -125,16 +123,15 @@
     const COMP_ORDER = ['epl', 'esp', 'ita', 'ger', 'ucl', 'bra', 'brb'];
 
     const COMPETITIONS = {
-      epl: { id: 'epl', name: 'Premier League 26/27', short: 'Premier', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', season: '2026/27', initialBudget: 125, defaultRound: 17, maxRounds: 38, espnSlug: 'eng.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/eng.1', zones: { top: 4, mid: 6, rel: 18 } },
-      esp: { id: 'esp', name: 'La Liga 26/27', short: 'La Liga', flag: '🇪🇸', season: '2026/27', initialBudget: 125, defaultRound: 18, maxRounds: 38, espnSlug: 'esp.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/esp.1', zones: { top: 4, mid: 6, rel: 18 } },
-      ita: { id: 'ita', name: 'Serie A TIM 26/27', short: 'Serie A', flag: '🇮🇹', season: '2026/27', initialBudget: 120, defaultRound: 17, maxRounds: 38, espnSlug: 'ita.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/ita.1', zones: { top: 4, mid: 6, rel: 18 } },
-      ger: { id: 'ger', name: 'Bundesliga 26/27', short: 'Bundesliga', flag: '🇩🇪', season: '2026/27', initialBudget: 120, defaultRound: 15, maxRounds: 34, espnSlug: 'ger.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/ger.1', zones: { top: 4, mid: 6, rel: 16 } },
-      ucl: { id: 'ucl', name: 'Champions League 26/27', short: 'Champions', flag: '⭐', season: '2026/27', initialBudget: 135, defaultRound: 7, maxRounds: 15, espnSlug: 'uefa.champions', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/uefa.champions', zones: { top: 8, mid: 24, rel: 25, labels: ['G8 Oitavas', '9º-24º Playoffs', 'Eliminados'] } },
-      bra: { id: 'bra', name: 'Brasileirão Série A 2027', short: 'Série A 27', flag: '🇧🇷', season: '2027', initialBudget: 100, defaultRound: 1, maxRounds: 38, espnSlug: 'bra.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/bra.1', zones: { top: 4, mid: 6, rel: 17 } },
-      brb: { id: 'brb', name: 'Brasileirão Série B 2027', short: 'Série B 27', flag: '🇧🇷', season: '2027', initialBudget: 100, defaultRound: 1, maxRounds: 38, espnSlug: 'bra.2', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/bra.2', zones: { top: 4, mid: 4, rel: 17 } }
+      epl: { id: 'epl', name: 'Premier League 26/27', short: 'Premier', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', season: '2026/27', initialBudget: 125, defaultRound: 17, maxRounds: 38, matchesPerRound: 10, seasonRange: ['20260814','20270531'], espnSlug: 'eng.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/eng.1', zones: { top: 4, mid: 6, rel: 18 } },
+      esp: { id: 'esp', name: 'La Liga 26/27', short: 'La Liga', flag: '🇪🇸', season: '2026/27', initialBudget: 125, defaultRound: 18, maxRounds: 38, matchesPerRound: 10, seasonRange: ['20260814','20270531'], espnSlug: 'esp.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/esp.1', zones: { top: 4, mid: 6, rel: 18 } },
+      ita: { id: 'ita', name: 'Serie A TIM 26/27', short: 'Serie A', flag: '🇮🇹', season: '2026/27', initialBudget: 120, defaultRound: 17, maxRounds: 38, matchesPerRound: 10, seasonRange: ['20260814','20270531'], espnSlug: 'ita.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/ita.1', zones: { top: 4, mid: 6, rel: 18 } },
+      ger: { id: 'ger', name: 'Bundesliga 26/27', short: 'Bundesliga', flag: '🇩🇪', season: '2026/27', initialBudget: 120, defaultRound: 15, maxRounds: 34, matchesPerRound: 9, seasonRange: ['20260820','20270531'], espnSlug: 'ger.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/ger.1', zones: { top: 4, mid: 6, rel: 16 } },
+      ucl: { id: 'ucl', name: 'Champions League 26/27', short: 'Champions', flag: '⭐', season: '2026/27', initialBudget: 135, defaultRound: 7, maxRounds: 15, matchesPerRound: 18, seasonRange: ['20260914','20270605'], espnSlug: 'uefa.champions', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/uefa.champions', zones: { top: 8, mid: 24, rel: 25, labels: ['G8 Oitavas', '9º-24º Playoffs', 'Eliminados'] } },
+      bra: { id: 'bra', name: 'Brasileirão Série A 2027', short: 'Série A 27', flag: '🇧🇷', season: '2027', initialBudget: 100, defaultRound: 1, maxRounds: 38, matchesPerRound: 10, seasonRange: ['20270125','20271210'], espnSlug: 'bra.1', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/bra.1', zones: { top: 4, mid: 6, rel: 17 } },
+      brb: { id: 'brb', name: 'Brasileirão Série B 2027', short: 'Série B 27', flag: '🇧🇷', season: '2027', initialBudget: 100, defaultRound: 1, maxRounds: 38, matchesPerRound: 10, seasonRange: ['20270315','20271205'], espnSlug: 'bra.2', tableUrl: 'https://www.espn.com.br/futebol/classificacao/_/liga/bra.2', zones: { top: 4, mid: 4, rel: 17 } }
     };
 
-    // 17 scouts oficiais (incluindo Melhoria 3: DP, FT, PS, PP)
     const DEFAULT_SCOUT_WEIGHTS = {
       G: 8.0, A: 5.0, DP: 7.0, FT: 3.0, FD: 1.2, PS: 1.0, FF: 0.8, DS: 0.8, FS: 0.5, DE: 1.0, SG: 5.0,
       FC: -0.5, CA: -2.0, PP: -4.0, CV: -5.0, GC: -5.0, GS: -1.0
@@ -188,8 +185,8 @@
     const LEAGUE_TYPES = {
       corrida: { name: 'Corrida',    desc: '4 a 20 clubes • quem somar mais pontos', min: 4, max: 20 },
       pontos:  { name: 'Por Pontos', desc: 'Ilimitada • ranking geral da temporada', min: 2, max: 999 },
-      h2h:     { name: '1x1 (H2H)',  desc: '8 a 20 clubes • duelos diretos', min: 8, max: 20 },
-      mata:    { name: 'Mata-Mata',  desc: 'Eliminatória direta', min: 2, max: 32 }
+      h2h:     { name: '1x1 (H2H)',  desc: '2 a 20 clubes • confrontos diretos', min: 2, max: 20 },
+      mata:    { name: 'Mata-Mata',  desc: '2 a 32 clubes • eliminatória direta', min: 2, max: 32 }
     };
 
     const PALETTE_COLORS = ['#10B981','#059669','#EF4444','#DC2626','#2563EB','#1D4ED8','#F59E0B','#EAB308','#7C3AED','#EC4899','#111827','#F8FAFC'];
@@ -207,7 +204,7 @@
     ];
 
     // =========================================================================
-    // 3. TABELAS REAIS 2026/27 E ELENCOS BASE DOS 7 CAMPEONATOS
+    // 3. TABELAS, CONFRONTOS E ELENCOS REAIS 2026/27
     // =========================================================================
     const INITIAL_STANDINGS_2627 = {
       epl: [
@@ -303,6 +300,107 @@
       ]
     };
 
+    const REAL_MATCHES_2627 = {
+      epl: {
+        16: [
+          ['BRE','NEW',1,4,'19/12 09:30'],['BOU','COV',1,1,'19/12 12:00'],['LEE','FUL',3,0,'19/12 12:00'],
+          ['MCI','HUL',2,1,'19/12 12:00'],['LIV','TOT',2,1,'19/12 14:30'],['SUN','CRY',2,2,'20/12 11:00'],
+          ['BHA','IPS',4,0,'20/12 11:00'],['NFO','EVE',2,1,'20/12 11:00'],['ARS','MUN',3,2,'20/12 13:30'],
+          ['CHE','AVL',0,2,'21/12 17:00']
+        ],
+        17: [
+          ['AVL','LEE',null,null,'26/12 09:30'],['IPS','BRE',null,null,'26/12 12:00'],['EVE','SUN',null,null,'26/12 12:00'],
+          ['TOT','BOU',null,null,'26/12 12:00'],['FUL','BHA',null,null,'26/12 12:00'],['HUL','LIV',null,null,'26/12 14:30'],
+          ['NEW','MCI',null,null,'26/12 17:00'],['COV','CHE',null,null,'27/12 11:00'],['MUN','NFO',null,null,'27/12 13:30'],
+          ['CRY','ARS',null,null,'27/12 16:00']
+        ],
+        18: [
+          ['HUL','LEE',null,null,'29/12 16:30'],['TOT','BHA',null,null,'29/12 16:30'],['EVE','MCI',null,null,'29/12 17:15'],
+          ['CRY','BOU',null,null,'30/12 16:30'],['COV','BRE',null,null,'30/12 16:30'],['FUL','ARS',null,null,'30/12 16:30'],
+          ['MUN','SUN',null,null,'30/12 16:30'],['NEW','NFO',null,null,'30/12 16:30'],['AVL','LIV',null,null,'30/12 17:15'],
+          ['IPS','CHE',null,null,'30/12 17:15']
+        ],
+        19: [
+          ['LEE','EVE',null,null,'01/01 17:00'],['BHA','MUN',null,null,'02/01 09:30'],['SUN','HUL',null,null,'02/01 12:00'],
+          ['ARS','IPS',null,null,'02/01 12:00'],['LIV','COV',null,null,'02/01 12:00'],['BRE','CRY',null,null,'02/01 12:00'],
+          ['NFO','FUL',null,null,'02/01 12:00'],['BOU','AVL',null,null,'02/01 14:30'],['CHE','NEW',null,null,'03/01 11:00'],
+          ['MCI','TOT',null,null,'03/01 13:30']
+        ]
+      },
+      esp: {
+        16: [
+          ['ELC','SEV',0,0,'11/12 17:00'],['LEV','ALA',3,3,'12/12 10:00'],['VIL','RAY',2,0,'12/12 12:15'],
+          ['MAL','BAR',0,6,'12/12 14:30'],['BET','RAC',1,1,'12/12 17:00'],['ATM','VAL',2,2,'13/12 10:00'],
+          ['DEP','ATH',1,1,'13/12 12:15'],['RSO','GET',2,0,'13/12 14:30'],['RMA','OSA',5,0,'13/12 17:00'],
+          ['ESP','CEL',1,1,'14/12 17:00']
+        ],
+        17: [
+          ['SEV','RAC',4,0,'19/12 10:00'],['VAL','ESP',0,2,'19/12 12:15'],['OSA','VIL',1,3,'19/12 14:30'],
+          ['BAR','RSO',3,0,'19/12 17:00'],['RAY','MAL',3,2,'20/12 10:00'],['CEL','ATM',0,2,'20/12 12:15'],
+          ['ALA','ELC',2,0,'20/12 14:30'],['GET','LEV',1,0,'20/12 14:30'],['DEP','RMA',0,3,'20/12 17:00'],
+          ['ATH','BET',2,1,'21/12 17:00']
+        ],
+        18: [
+          ['RAY','ATM',null,null,'02/01 10:00'],['LEV','VAL',null,null,'02/01 12:15'],['RSO','OSA',null,null,'02/01 14:30'],
+          ['ESP','BAR',null,null,'02/01 17:00'],['VIL','SEV',null,null,'03/01 10:00'],['RMA','GET',null,null,'03/01 12:15'],
+          ['MAL','ELC',null,null,'03/01 14:30'],['RAC','ATH',null,null,'03/01 14:30'],['CEL','DEP',null,null,'03/01 17:00'],
+          ['BET','ALA',null,null,'04/01 17:00']
+        ]
+      },
+      ita: {
+        16: [
+          ['INT','LEC',5,1,'18/12 14:30'],['FRO','LAZ',2,6,'18/12 16:45'],['JUV','ROM',3,0,'19/12 11:00'],
+          ['COM','MIL',1,1,'19/12 14:00'],['PAR','SAS',1,4,'19/12 16:45'],['NAP','ATA',2,2,'20/12 08:30'],
+          ['UDI','GEN',2,0,'20/12 11:00'],['CAG','TOR',0,1,'20/12 11:00'],['MON','VEN',2,1,'20/12 14:00'],
+          ['BOL','FIO',3,1,'20/12 16:45']
+        ]
+      },
+      ger: {
+        13: [
+          ['HSV','S04',1,3,'11/12 16:30'],['STU','UNI',2,1,'12/12 11:30'],['KOE','RBL',4,1,'12/12 11:30'],
+          ['PAD','ELV',1,4,'12/12 11:30'],['BVB','AUG',4,2,'12/12 11:30'],['BMG','SGE',2,2,'12/12 14:30'],
+          ['M05','FRE',1,4,'13/12 11:30'],['HOF','BAY',3,1,'13/12 13:30'],['BRE','LEV',0,3,'13/12 15:30']
+        ],
+        14: [
+          ['BAY','BRE',2,0,'18/12 16:30'],['LEV','SGE',4,1,'19/12 11:30'],['M05','KOE',2,2,'19/12 11:30'],
+          ['AUG','PAD',3,2,'19/12 11:30'],['ELV','HSV',1,1,'19/12 11:30'],['RBL','BVB',2,0,'19/12 14:30'],
+          ['FRE','STU',2,1,'20/12 11:30'],['UNI','HOF',1,5,'20/12 13:30'],['S04','BMG',2,1,'20/12 15:30']
+        ]
+      },
+      ucl: {
+        6: [
+          ['VIL','SAB',4,2,'08/12 14:45'],['VIK','FEY',3,2,'08/12 14:45'],['BAY','SLA',3,5,'08/12 17:00'],
+          ['BAR','MCI',2,1,'08/12 17:00'],['ROM','SCP',0,0,'08/12 17:00'],['AVL','PSG',1,1,'08/12 17:00'],
+          ['MUN','RBL',1,1,'08/12 17:00'],['NAP','BRU',2,1,'08/12 17:00'],['AEK','GAL',3,3,'08/12 17:00'],
+          ['BET','COM',0,0,'09/12 14:45'],['SLO','SHA',0,3,'09/12 14:45'],['LIV','POR',1,2,'09/12 17:00'],
+          ['ARS','RMA',2,4,'09/12 17:00'],['BVB','INT',2,1,'09/12 17:00'],['PSV','ATM',1,1,'09/12 17:00'],
+          ['STU','LIL',0,1,'09/12 17:00'],['LAS','FEN',2,2,'09/12 17:00'],['LEN','BOD',2,2,'09/12 17:00']
+        ],
+        7: [
+          ['GAL','FEY',null,null,'19/01 14:45'],['BOD','ATM',null,null,'19/01 14:45'],['AVL','BVB',null,null,'19/01 17:00'],
+          ['POR','SLA',null,null,'19/01 17:00'],['INT','LIV',null,null,'19/01 17:00'],['STU','BRU',null,null,'19/01 17:00'],
+          ['RMA','LAS',null,null,'19/01 17:00'],['LIL','SLO',null,null,'19/01 17:00'],['AEK','ROM',null,null,'19/01 17:00'],
+          ['SAB','NAP',null,null,'20/01 14:45'],['FEN','VIL',null,null,'20/01 14:45'],['VIK','PSV',null,null,'20/01 17:00'],
+          ['RBL','SHA',null,null,'20/01 17:00'],['BET','ARS',null,null,'20/01 17:00'],['COM','PSG',null,null,'20/01 17:00'],
+          ['MUN','BAY',null,null,'20/01 17:00'],['LEN','MCI',null,null,'20/01 17:00'],['SCP','BAR',null,null,'20/01 17:00']
+        ]
+      },
+      bra: {
+        1: [
+          ['NOV','CFC',null,null,'27/01 15:00'],['SAO','BAH',null,null,'27/01 15:00'],['PAL','FOR',null,null,'27/01 15:00'],
+          ['VAS','COR',null,null,'27/01 15:00'],['CAM','JUV',null,null,'27/01 15:00'],['CAP','SAN',null,null,'27/01 15:00'],
+          ['VIT','CRU',null,null,'27/01 15:00'],['VIL','FLA',null,null,'27/01 15:00'],['GRE','RBB',null,null,'27/01 15:00'],
+          ['FLU','MIR',null,null,'27/01 15:00']
+        ],
+        2: [
+          ['SAN','CAM',null,null,'03/02 15:00'],['JUV','SAO',null,null,'03/02 15:00'],['COR','FLU',null,null,'03/02 15:00'],
+          ['FOR','VIL',null,null,'03/02 15:00'],['CFC','VAS',null,null,'03/02 15:00'],['CRU','PAL',null,null,'03/02 15:00'],
+          ['BAH','NOV',null,null,'03/02 15:00'],['RBB','VIT',null,null,'03/02 15:00'],['FLA','CAP',null,null,'03/02 15:00'],
+          ['MIR','GRE',null,null,'03/02 15:00']
+        ]
+      }
+    };
+
     const STAR_ROSTERS = {
       epl: {
         ARS: 'Raya|GOL|11,Timber|LAT|9.5,Calafiori|LAT|9,Saliba|ZAG|12,Gabriel Magalhães|ZAG|11.5,Rice|MEI|12,Odegaard|MEI|14,Saka|ATA|16.5,Havertz|ATA|12.5,Martinelli|ATA|11,Mikel Arteta|TEC|12',
@@ -365,9 +463,10 @@
     };
 
     // =========================================================================
-    // 4. ESTADO DA APLICAÇÃO E HELPERS DE FORMATAÇÃO
+    // 4. ESTADO GLOBAL E HELPERS
     // =========================================================================
     let activeCompId = 'epl';
+
     const state = {
       booting: true,
       currentUser: null,
@@ -376,7 +475,7 @@
       showConfirmPass: false,
       rememberMe: true,
       authLoading: false,
-      authFeedback: null,            // { type: 'success'|'error'|'info', text: string }
+      authFeedback: null,
       resetCooldown: 0,
       lastAuthEmail: '',
       activeTab: 'escalacao',        // escalacao | mercado | ligas | clube | gerente
@@ -391,11 +490,14 @@
       marketStatusFilter: 'ALL',
       marketSearch: '',
       marketSort: 'price_desc',
+      compareIds: [],
       fixturesRoundByComp: {},
       managerRoundByComp: {},
       reviewScoutsByComp: {},
       reviewSearch: '',
       statusSearch: '',
+      leagueViewById: {},
+      leagueRoundById: {},
       espnSyncLog: '',
       previewMaintenance: false,
       clubEdit: null
@@ -404,6 +506,7 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const fmtNum = (n, d = 2) => Number(n || 0).toFixed(d).replace('.', ',');
     const fmtMoney = (n) => `C$ ${fmtNum(n, 2)}`;
+    const cloneObj = (o) => JSON.parse(JSON.stringify(o));
     const isManagerUser = () => Boolean(state.currentUser?.email && MANAGER_EMAILS.includes(state.currentUser.email.toLowerCase()));
     const getCompState = (cid = activeCompId) => state.meta?.comps?.[cid];
     const getMyClub = () => state.currentUser ? state.clubs[state.currentUser.uid] : null;
@@ -449,10 +552,38 @@
       return Number(total.toFixed(2));
     }
 
+    function isMarketOpenNow(comp = getCompState()) {
+      if (!comp) return false;
+      if (!comp.marketOpen) return false;
+      if (comp.autoCloseMarket !== false && comp.marketClosesAt && Date.now() >= Number(comp.marketClosesAt)) {
+        return false;
+      }
+      return true;
+    }
+
     // =========================================================================
-    // 5. GERADORES DE JOGOS, ELENCOS E HISTÓRICO DA TEMPORADA 26/27
+    // 5. GERADORES DE JOGOS, ELENCOS, RELÓGIO E INTEGRIDADE DE METADADOS
     // =========================================================================
+    function buildRealMatchesList(cid, roundNum) {
+      const real = REAL_MATCHES_2627[cid]?.[roundNum];
+      if (!real) return null;
+      return real.map(([home, away, hs, as, date], idx) => ({
+        id: `${cid}_r${roundNum}_real_${idx + 1}`,
+        home, away,
+        homeScore: hs, awayScore: as,
+        completed: hs !== null && as !== null,
+        date,
+        included: true,
+        espnId: null,
+        realSeed: true,
+        status: (hs !== null && as !== null) ? 'Final' : 'Agendado',
+        goalsSummary: ''
+      }));
+    }
+
     function generateCompMatches(cid, roundNum = 1, completedDefault = false) {
+      const realList = buildRealMatchesList(cid, roundNum);
+      if (realList) return realList;
       const st = getStandingsSeed(cid);
       const clubs = st.map(r => r.code);
       if (clubs.length < 2) return [];
@@ -486,7 +617,8 @@
           date: completedDefault ? `Rodada ${roundNum}` : `R${roundNum} • A definir`,
           included: true,
           espnId: null,
-          status: completedDefault ? 'Final' : 'Agendado'
+          status: completedDefault ? 'Final' : 'Agendado',
+          goalsSummary: ''
         });
       }
       return matches;
@@ -589,7 +721,6 @@
             if (myG > 0 && rnd(8) > (0.78 - star * 0.10)) sc.A = 1;
             if (rnd(11) > 0.92) sc.FT = 1;
             if (rnd(12) > 0.94) sc.PS = 1;
-            if (rnd(13) > 0.985) sc.PP = 1;
           } else if (p.pos === 'ATA') {
             sc.FD = Math.floor(rnd(2) * (2.5 * star));
             sc.FF = Math.floor(rnd(3) * 2.7);
@@ -599,7 +730,6 @@
             if (myG > 0 && rnd(8) > (0.82 - star * 0.08)) sc.A = 1;
             if (rnd(11) > 0.88) sc.FT = 1;
             if (rnd(12) > 0.90) sc.PS = 1;
-            if (rnd(13) > 0.975) sc.PP = 1;
           }
 
           if (p.pos !== 'TEC') {
@@ -648,7 +778,6 @@
     }
 
     function defaultMarketCloseTimestamp(cid = 'epl') {
-      // Define um fechamento padrão futuro (próximo sábado às 09:00 ou +2 dias) para o relógio já iniciar rodando
       const now = new Date();
       const target = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
       target.setHours(9, 0, 0, 0);
@@ -677,11 +806,116 @@
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    function createInitialMeta() {
+      const comps = {};
+      COMP_ORDER.forEach(cid => {
+        const curRound = COMPETITIONS[cid].defaultRound || 1;
+        const playedUpTo = curRound - 1;
+        const roundsConfig = {};
+        const seedRounds = Object.keys(REAL_MATCHES_2627[cid] || {}).map(Number);
+        const topR = Math.max(curRound + 2, 2, ...seedRounds);
+        for (let r = 1; r <= Math.min(COMPETITIONS[cid].maxRounds || 38, topR); r++) {
+          roundsConfig[r] = {
+            matches: generateCompMatches(cid, r, r <= playedUpTo),
+            confirmed: r <= curRound,
+            updatedAt: Date.now()
+          };
+        }
+        const players = createPlayersForComp(cid);
+        if (playedUpTo > 0) buildPlayedSeasonHistory(cid, players, roundsConfig, playedUpTo);
+        comps[cid] = {
+          round: curRound,
+          marketOpen: true,
+          autoCloseMarket: true,
+          marketClosesAt: defaultMarketCloseTimestamp(cid),
+          players,
+          standings: getStandingsSeed(cid),
+          matches: roundsConfig[curRound].matches,
+          roundsConfig,
+          liveScores: null,
+          lastEspnSync: null,
+          lastStandingsSync: curRound > 1 ? 'Temporada 26/27' : 'Temporada 2027'
+        };
+      });
+      return {
+        schemaVersion: 2640,
+        maintenance: defaultMaintenance(),
+        coachAvgRule: true,
+        scoutWeights: { ...DEFAULT_SCOUT_WEIGHTS },
+        comps
+      };
+    }
+
+    function ensureMetaIntegrity(raw) {
+      const base = createInitialMeta();
+      if (!raw || typeof raw !== 'object') return base;
+      const oldVer = Number(raw.schemaVersion || 0);
+      const merged = {
+        ...base,
+        ...raw,
+        maintenance: { ...defaultMaintenance(), ...(raw.maintenance || {}) },
+        coachAvgRule: typeof raw.coachAvgRule === 'boolean' ? raw.coachAvgRule : true,
+        scoutWeights: { ...DEFAULT_SCOUT_WEIGHTS, ...(raw.scoutWeights || {}) },
+        comps: { ...base.comps }
+      };
+      COMP_ORDER.forEach(cid => {
+        const cur = raw.comps?.[cid];
+        const fresh = base.comps[cid];
+        if (cur && Array.isArray(cur.players) && cur.players.length > 0) {
+          const rc = { ...(cur.roundsConfig || {}) };
+          if (oldVer < 2640 && REAL_MATCHES_2627[cid]) {
+            Object.keys(REAL_MATCHES_2627[cid]).forEach(rKey => {
+              const rNum = Number(rKey);
+              const hasEspn = (rc[rNum]?.matches || []).some(m => m.espnId);
+              if (!hasEspn) {
+                rc[rNum] = {
+                  matches: buildRealMatchesList(cid, rNum),
+                  confirmed: rNum <= (cur.round || fresh.round),
+                  updatedAt: Date.now()
+                };
+              }
+            });
+          }
+          const activeR = cur.round || fresh.round;
+          merged.comps[cid] = {
+            ...fresh,
+            ...cur,
+            autoCloseMarket: typeof cur.autoCloseMarket === 'boolean' ? cur.autoCloseMarket : true,
+            marketClosesAt: cur.marketClosesAt || fresh.marketClosesAt,
+            standings: (Array.isArray(cur.standings) && cur.standings.length > 0) ? cur.standings : fresh.standings,
+            roundsConfig: rc,
+            matches: rc[activeR]?.matches || cur.matches || fresh.matches,
+            liveScores: cur.liveScores || null
+          };
+        }
+      });
+      merged.schemaVersion = 2640;
+      return merged;
+    }
+
     function updateLiveTimersDOM() {
       document.querySelectorAll('[data-countdown-target]').forEach(el => {
         const ts = Number(el.getAttribute('data-countdown-target') || 0);
         el.textContent = formatCountdown(ts);
       });
+
+      // Trava automática quando o relógio chega a zero
+      if (state.meta?.comps && state.currentUser) {
+        let autoClosed = false;
+        COMP_ORDER.forEach(cid => {
+          const c = state.meta.comps[cid];
+          if (c && c.marketOpen && c.autoCloseMarket !== false && c.marketClosesAt && Date.now() >= Number(c.marketClosesAt)) {
+            c.marketOpen = false;
+            autoClosed = true;
+          }
+        });
+        if (autoClosed) {
+          if (isManagerUser()) saveMetaCloud();
+          showToast('🔒 Prazo encerrado! Mercado fechado automaticamente.', 'warn');
+          renderApp();
+        }
+      }
+
       if (state.resetCooldown > 0) {
         state.resetCooldown = Math.max(0, state.resetCooldown - 1);
         const btn = document.getElementById('btn-reset-submit');
@@ -694,76 +928,11 @@
       }
     }
 
-    function createInitialMeta() {
-      const comps = {};
-      COMP_ORDER.forEach(cid => {
-        const curRound = COMPETITIONS[cid].defaultRound || 1;
-        const playedUpTo = curRound - 1;
-        const roundsConfig = {};
-        for (let r = 1; r <= Math.max(curRound + 1, 2); r++) {
-          roundsConfig[r] = {
-            matches: generateCompMatches(cid, r, r <= playedUpTo),
-            confirmed: r <= curRound,
-            updatedAt: Date.now()
-          };
-        }
-        const players = createPlayersForComp(cid);
-        if (playedUpTo > 0) buildPlayedSeasonHistory(cid, players, roundsConfig, playedUpTo);
-        comps[cid] = {
-          round: curRound,
-          marketOpen: true,
-          marketClosesAt: defaultMarketCloseTimestamp(cid),
-          players,
-          standings: getStandingsSeed(cid),
-          matches: roundsConfig[curRound].matches,
-          roundsConfig,
-          liveScores: null,
-          lastEspnSync: null,
-          lastStandingsSync: curRound > 1 ? 'Temporada 26/27' : 'Temporada 2027'
-        };
-      });
-      return {
-        schemaVersion: 2630,
-        maintenance: defaultMaintenance(),
-        scoutWeights: { ...DEFAULT_SCOUT_WEIGHTS },
-        comps
-      };
-    }
-
-    function ensureMetaIntegrity(raw) {
-      const base = createInitialMeta();
-      if (!raw || typeof raw !== 'object') return base;
-      const merged = {
-        ...base,
-        ...raw,
-        maintenance: { ...defaultMaintenance(), ...(raw.maintenance || {}) },
-        scoutWeights: { ...DEFAULT_SCOUT_WEIGHTS, ...(raw.scoutWeights || {}) },
-        comps: { ...base.comps }
-      };
-      COMP_ORDER.forEach(cid => {
-        const cur = raw.comps?.[cid];
-        const fresh = base.comps[cid];
-        if (cur && Array.isArray(cur.players) && cur.players.length > 0) {
-          merged.comps[cid] = {
-            ...fresh,
-            ...cur,
-            marketClosesAt: cur.marketClosesAt || fresh.marketClosesAt,
-            standings: (Array.isArray(cur.standings) && cur.standings.length > 0) ? cur.standings : fresh.standings,
-            roundsConfig: cur.roundsConfig || fresh.roundsConfig,
-            liveScores: cur.liveScores || null
-          };
-        }
-      });
-      merged.schemaVersion = 2630;
-      return merged;
-    }
-
     // =========================================================================
-    // 6. PERSISTÊNCIA (FIREBASE + FALLBACK LOCALSTORAGE)
+    // 6. PERSISTÊNCIA NA NUVEM (FIRESTORE)
     // =========================================================================
     async function saveMetaCloud() {
-      try { localStorage.setItem(LOCAL_META_KEY, JSON.stringify(state.meta)); } catch (_) {}
-      if (cloudConnected && fbDb) {
+      if (cloudConnected && fbDb && state.currentUser) {
         try { await setDoc(docRef('meta', 'state'), state.meta); } catch (e) { console.warn('Meta sync:', e); }
       }
     }
@@ -771,8 +940,7 @@
     async function saveClubCloud(club) {
       if (!club?.uid) return;
       state.clubs[club.uid] = club;
-      try { localStorage.setItem(LOCAL_CLUBS_KEY, JSON.stringify(state.clubs)); } catch (_) {}
-      if (cloudConnected && fbDb) {
+      if (cloudConnected && fbDb && state.currentUser) {
         try { await setDoc(docRef('clubs', club.uid), club); } catch (e) { console.warn('Club sync:', e); }
       }
     }
@@ -780,8 +948,7 @@
     async function saveLeagueCloud(league) {
       if (!league?.id) return;
       state.leagues[league.id] = league;
-      try { localStorage.setItem(LOCAL_LEAGUES_KEY, JSON.stringify(state.leagues)); } catch (_) {}
-      if (cloudConnected && fbDb) {
+      if (cloudConnected && fbDb && state.currentUser) {
         try { await setDoc(docRef('leagues', league.id), league); } catch (e) { console.warn('League sync:', e); }
       }
     }
@@ -822,27 +989,17 @@
       if (unsubClubs) { unsubClubs(); unsubClubs = null; }
       if (unsubLeagues) { unsubLeagues(); unsubLeagues = null; }
 
-      // Carrega cache local imediatamente para não travar a tela
-      try {
-        const lm = localStorage.getItem(LOCAL_META_KEY);
-        if (lm) state.meta = ensureMetaIntegrity(JSON.parse(lm));
-        const lc = localStorage.getItem(LOCAL_CLUBS_KEY);
-        if (lc) state.clubs = JSON.parse(lc);
-        const ll = localStorage.getItem(LOCAL_LEAGUES_KEY);
-        if (ll) state.leagues = JSON.parse(ll);
-      } catch (_) {}
       if (!state.meta) state.meta = createInitialMeta();
 
       if (!cloudConnected || !fbDb) {
         if (!state.clubs[user.uid]) {
-          await saveClubCloud(createDefaultClub(user.uid, user.email));
+          state.clubs[user.uid] = createDefaultClub(user.uid, user.email, user.displayName || 'Meu Craque FC');
         }
         state.booting = false;
         renderApp();
         return;
       }
 
-      // Garante meta inicial no Firestore
       try {
         const metaSnap = await getDoc(docRef('meta', 'state'));
         if (!metaSnap.exists()) {
@@ -852,7 +1009,6 @@
         }
       } catch (_) {}
 
-      // Garante clube do usuário
       try {
         const clubSnap = await getDoc(docRef('clubs', user.uid));
         if (!clubSnap.exists()) {
@@ -865,7 +1021,6 @@
         if (!state.clubs[user.uid]) state.clubs[user.uid] = createDefaultClub(user.uid, user.email);
       }
 
-      // Listeners em tempo real
       unsubMeta = onSnapshot(docRef('meta', 'state'), snap => {
         if (snap.exists()) {
           state.meta = ensureMetaIntegrity(snap.data());
@@ -906,8 +1061,6 @@
         luxurySubId: null
       };
     }
-
-    function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
 
     function getDraft(cid = activeCompId) {
       if (!state.draftsByComp[cid]) {
@@ -1033,8 +1186,17 @@
     }
 
     // =========================================================================
-    // 8. AÇÕES DO USUÁRIO (ESCALE, AUTO 12/12, BANCO, LIGAS, CLUBE)
+    // 8. UI HELPERS (TOAST, MODAL, CLIPBOARD, TROCA DE CAMPEONATO, SVGS)
     // =========================================================================
+    function selectCompetition(cid) {
+      if (!COMPETITIONS[cid]) return;
+      activeCompId = cid;
+      state.marketClubFilter = 'ALL';
+      state.compareIds = [];
+      state.espnSyncLog = '';
+      renderApp();
+    }
+
     function showToast(msg, type = 'info') {
       const root = document.getElementById('toast-root');
       if (!root) return;
@@ -1068,10 +1230,6 @@
           return true;
         }
       } catch (_) {}
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(String(text || '')).then(() => showToast(okMsg, 'success')).catch(() => showToast('Não foi possível copiar automaticamente.', 'warn'));
-        return true;
-      }
       showToast('Selecione e copie manualmente.', 'warn');
       return false;
     }
@@ -1093,9 +1251,6 @@
       root.innerHTML = '';
     }
 
-    // =========================================================================
-    // 9. SVGs DO ESCUDO E CAMISA DO CLUBE
-    // =========================================================================
     function renderCrestSVG(crest, size = 40) {
       const p = crest?.primary || '#10B981';
       const s = crest?.secondary || '#F8FAFC';
@@ -1147,11 +1302,150 @@
     }
 
     // =========================================================================
-    // 10. AÇÕES DE ESCALAÇÃO, BANCO, MERCADO, FICHA DO ATLETA E LIGAS
+    // 9. AUTENTICAÇÃO (ENTRAR, CRIAR CONTA E RECUPERAR SENHA)
+    // =========================================================================
+    function translateAuthError(err) {
+      const code = String(err?.code || '');
+      if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
+        return 'E-mail ou senha incorretos. Confira os dados ou clique em "Recuperar Senha".';
+      }
+      if (code.includes('email-already-in-use')) return 'Este e-mail já está cadastrado. Vá na aba "Entrar" ou recupere sua senha.';
+      if (code.includes('weak-password')) return 'A senha precisa ter pelo menos 6 caracteres.';
+      if (code.includes('invalid-email')) return 'Digite um endereço de e-mail válido.';
+      if (code.includes('too-many-requests')) return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+      if (code.includes('network-request-failed')) return 'Sem conexão com o servidor Firebase. Verifique sua internet.';
+      return err?.message || 'Erro de autenticação. Tente novamente.';
+    }
+
+    function switchAuthMode(mode) {
+      state.authMode = mode;
+      state.authFeedback = null;
+      renderApp();
+    }
+
+    function togglePasswordVisibility(field = 'main') {
+      if (field === 'confirm') state.showConfirmPass = !state.showConfirmPass;
+      else state.showPass = !state.showPass;
+      renderApp();
+    }
+
+    async function handleAuthSubmit(ev) {
+      ev.preventDefault();
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      const pass = document.getElementById('auth-pass')?.value || '';
+      state.lastAuthEmail = email;
+
+      if (!email || !pass) {
+        state.authFeedback = { type: 'error', text: 'Preencha e-mail e senha para continuar.' };
+        renderApp();
+        return;
+      }
+
+      if (state.authMode === 'register') {
+        const clubName = (document.getElementById('auth-club')?.value || '').trim();
+        const managerName = (document.getElementById('auth-manager')?.value || '').trim();
+        const confirmPass = document.getElementById('auth-confirm-pass')?.value || '';
+        if (!clubName) {
+          state.authFeedback = { type: 'error', text: 'Escolha o nome do seu clube.' };
+          renderApp();
+          return;
+        }
+        if (pass.length < 6) {
+          state.authFeedback = { type: 'error', text: 'A senha deve ter no mínimo 6 caracteres.' };
+          renderApp();
+          return;
+        }
+        if (pass !== confirmPass) {
+          state.authFeedback = { type: 'error', text: 'As duas senhas não coincidem.' };
+          renderApp();
+          return;
+        }
+      }
+
+      state.authLoading = true;
+      state.authFeedback = null;
+      renderApp();
+
+      try {
+        try {
+          await setPersistence(fbAuth, state.rememberMe ? browserLocalPersistence : browserSessionPersistence);
+        } catch (_) {}
+
+        if (state.authMode === 'register') {
+          const clubName = (document.getElementById('auth-club')?.value || '').trim();
+          const managerName = (document.getElementById('auth-manager')?.value || '').trim() || email.split('@')[0];
+          const cred = await createUserWithEmailAndPassword(fbAuth, email, pass);
+          try { await updateProfile(cred.user, { displayName: clubName }); } catch (_) {}
+          const club = createDefaultClub(cred.user.uid, email, clubName, managerName);
+          state.currentUser = cred.user;
+          await saveClubCloud(club);
+          showToast(`🎉 Bem-vindo, ${clubName}!`, 'success');
+        } else {
+          await signInWithEmailAndPassword(fbAuth, email, pass);
+          showToast('✅ Login realizado!', 'success');
+        }
+      } catch (err) {
+        state.authFeedback = { type: 'error', text: translateAuthError(err) };
+      } finally {
+        state.authLoading = false;
+        renderApp();
+      }
+    }
+
+    async function handleResetPassword(ev) {
+      ev.preventDefault();
+      if (state.resetCooldown > 0) return;
+      const email = (document.getElementById('reset-email')?.value || state.lastAuthEmail || '').trim();
+      state.lastAuthEmail = email;
+      if (!email || !email.includes('@')) {
+        state.authFeedback = { type: 'error', text: 'Digite um e-mail válido para receber o link de redefinição.' };
+        renderApp();
+        return;
+      }
+
+      state.authLoading = true;
+      state.authFeedback = null;
+      renderApp();
+
+      try {
+        await sendPasswordResetEmail(fbAuth, email);
+        state.resetCooldown = 60;
+        state.authFeedback = {
+          type: 'success',
+          text: `📧 Link de recuperação enviado para ${email}! Verifique também a pasta de Spam / Lixo Eletrônico.`
+        };
+        showToast('📧 E-mail de recuperação enviado!', 'success');
+      } catch (err) {
+        state.authFeedback = { type: 'error', text: translateAuthError(err) };
+      } finally {
+        state.authLoading = false;
+        renderApp();
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        if (unsubMeta) { unsubMeta(); unsubMeta = null; }
+        if (unsubClubs) { unsubClubs(); unsubClubs = null; }
+        if (unsubLeagues) { unsubLeagues(); unsubLeagues = null; }
+        await signOut(fbAuth);
+        state.currentUser = null;
+        state.draftsByComp = {};
+        state.activeTab = 'escalacao';
+        state.authMode = 'login';
+        state.authFeedback = { type: 'info', text: 'Você saiu da sua conta com segurança.' };
+        showToast('Sessão encerrada.', 'info');
+        renderApp();
+      } catch (err) {
+        showToast('Erro ao sair.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 10. AÇÕES DA ABA ESCALAÇÃO (CAMPINHO, BANCO, AUTO 12/12, FICHA, WHATSAPP)
     // =========================================================================
     function changeFormation(formation) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       if (!FORMATIONS[formation]) return;
       const old = getDraft();
       const next = createEmptyLineup(formation);
@@ -1168,18 +1462,6 @@
       const benchIds = new Set(Object.values(next.bench).filter(Boolean));
       next.luxurySubId = benchIds.has(old.luxurySubId) ? old.luxurySubId : null;
       state.draftsByComp[activeCompId] = next;
-      renderApp();
-    }
-
-    function sellPlayer(pos, idx) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
-      const draft = getDraft();
-      const pid = draft.starters?.[pos]?.[idx];
-      if (!pid) return;
-      draft.starters[pos][idx] = null;
-      if (draft.captainId === pid) draft.captainId = null;
-      validateBenchPriceForPos(draft, pos);
       renderApp();
     }
 
@@ -1200,20 +1482,29 @@
       }
     }
 
+    function sellPlayer(pos, idx) {
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
+      const draft = getDraft();
+      const pid = draft.starters?.[pos]?.[idx];
+      if (!pid) return;
+      draft.starters[pos][idx] = null;
+      if (draft.captainId === pid) draft.captainId = null;
+      validateBenchPriceForPos(draft, pos);
+      renderApp();
+    }
+
     function setCaptain(pid) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const p = getPlayerMap()[pid];
       if (!p || p.pos === 'TEC') return;
-      const draft = getDraft();
-      draft.captainId = pid;
+      getDraft().captainId = pid;
       showToast(`© ${p.name} definido como Capitão (1,5x)!`, 'success');
       renderApp();
     }
 
     function openSlotPicker(mode, pos, idx) {
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
       const draft = getDraft();
       const pMap = getPlayerMap();
       const usedStarters = new Set(getStarterIds(draft));
@@ -1250,10 +1541,10 @@
             ${candidates.length === 0 ? `<div class="p-4 text-center text-xs text-slate-400">Nenhum atleta elegível encontrado.</div>` : candidates.map(p => {
               const st = STATUS_INFO[p.status] || STATUS_INFO.PROVAVEL;
               const fx = getClubFixtureInfo(p.club);
-              const canAfford = mode === 'bench' || p.price <= maxStarterBudget;
+              const canAfford = mode === 'bench' || p.price <= maxStarterBudget + 0.001;
               return `
                 <div class="p-2.5 rounded-2xl bg-[#07110D] border border-[#1E332A] flex items-center justify-between gap-2">
-                  <div class="min-w-0">
+                  <div class="min-w-0 cursor-pointer" onclick="closeModal(); openPlayerDetailModal(${p.id});">
                     <div class="text-xs font-extrabold text-white truncate">${esc(p.name)} <span class="text-emerald-300">${esc(p.club)}</span></div>
                     <div class="text-[10px] text-slate-400 flex items-center gap-1.5 flex-wrap mt-0.5">
                       <span>${st.icon} ${st.label}</span>
@@ -1274,8 +1565,7 @@
     }
 
     function buyPlayerToSlot(mode, pos, idx, pid) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return;
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const p = getPlayerMap()[pid];
       if (!p) return;
       const draft = getDraft();
@@ -1303,22 +1593,8 @@
       renderApp();
     }
 
-    function quickBuyFromMarket(pid) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
-      const p = getPlayerMap()[pid];
-      if (!p) return;
-      const draft = getDraft();
-      const slots = draft.starters?.[p.pos];
-      if (!slots || slots.length === 0) return showToast(`A formação ${draft.formation} não usa ${p.pos}.`, 'warn');
-      const emptyIdx = slots.findIndex(x => !x);
-      if (emptyIdx === -1) return showToast(`Todos os slots de ${p.pos} já estão preenchidos.`, 'warn');
-      buyPlayerToSlot('starter', p.pos, emptyIdx, pid);
-    }
-
     function removeBenchPlayer(pos) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return;
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const draft = getDraft();
       const old = draft.bench?.[pos];
       draft.bench[pos] = null;
@@ -1327,8 +1603,7 @@
     }
 
     function toggleLuxurySub(pid) {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const draft = getDraft();
       draft.luxurySubId = draft.luxurySubId === pid ? null : pid;
       showToast(draft.luxurySubId ? '⭐ Reserva de Luxo definido!' : 'Reserva de Luxo removido.', 'info');
@@ -1336,8 +1611,7 @@
     }
 
     function clearDraftLineup() {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return;
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       state.draftsByComp[activeCompId] = createEmptyLineup(getDraft().formation);
       showToast('Rascunho limpo.', 'info');
       renderApp();
@@ -1351,8 +1625,8 @@
     }
 
     function autoFillDraft() {
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
       const draft = getDraft();
       const next = createEmptyLineup(draft.formation);
       const budget = getTotalPatrimony();
@@ -1392,12 +1666,10 @@
         }
       });
 
-      // Define capitão (melhor atacante/meia)
       const pMap = getPlayerMap();
       const capCandidates = getStarterIds(next).map(id => pMap[id]).filter(p => p && p.pos !== 'TEC').sort((a, b) => b.price - a.price);
       next.captainId = capCandidates[0]?.id || null;
 
-      // Banco grátis automático
       ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA'].forEach(pos => {
         const sIds = (next.starters[pos] || []).filter(Boolean);
         if (!sIds.length) return;
@@ -1418,16 +1690,14 @@
     }
 
     async function saveCurrentLineup() {
-      const comp = getCompState();
-      if (!comp?.marketOpen) return showToast('Mercado fechado!', 'warn');
+      if (!isMarketOpenNow()) return showToast('Mercado fechado!', 'warn');
       const draft = getDraft();
       if (getStarterIds(draft).length < 12) return showToast('Escale todos os 12 titulares (11 + TEC) antes de salvar.', 'warn');
       const cashLeft = getDraftCashLeft();
       if (cashLeft < -0.001) return showToast('Seu caixa está negativo! Ajuste o time.', 'error');
       if (!draft.captainId) {
         const pMap = getPlayerMap();
-        const firstNonTec = getStarterIds(draft).find(id => pMap[id]?.pos !== 'TEC');
-        draft.captainId = firstNonTec || null;
+        draft.captainId = getStarterIds(draft).find(id => pMap[id]?.pos !== 'TEC') || null;
       }
       const my = getMyClub();
       const cd = getClubCompData(my, activeCompId);
@@ -1436,6 +1706,69 @@
       await saveClubCloud(my);
       showToast('💾 Escalação salva na nuvem!', 'success');
       renderApp();
+    }
+
+    function buildShareLineupText() {
+      const comp = getCompState();
+      const cfg = COMPETITIONS[activeCompId];
+      const my = getMyClub();
+      const lineup = getDraft();
+      const pMap = getPlayerMap();
+      const liveP = getClubLivePartial(my, activeCompId);
+      const lines = [
+        `⚽ *${my?.clubName || 'Meu Clube'}* — Craque FC`,
+        `${cfg.flag} ${cfg.name} • Rodada ${comp.round} (${lineup.formation})`,
+        `💰 Preço do Time: ${fmtMoney(getLineupCost(lineup))} | Patrimônio: ${fmtMoney(getTotalPatrimony())}`
+      ];
+      if (liveP) lines.push(`🔴 Parcial Ao Vivo: *${fmtNum(liveP.total)} pts* (${liveP.playedCount}/12 jogaram)`);
+      lines.push('');
+      lines.push('*TITULARES:*');
+      ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA', 'TEC'].forEach(pos => {
+        const ids = (lineup.starters?.[pos] || []).filter(Boolean);
+        if (!ids.length) return;
+        const names = ids.map(id => {
+          const p = pMap[id];
+          if (!p) return '—';
+          const cap = lineup.captainId === id ? ' ©' : '';
+          return `${p.name} (${p.club})${cap}`;
+        });
+        lines.push(`• ${pos}: ${names.join(', ')}`);
+      });
+      const benchLines = ['GOL', 'LAT', 'ZAG', 'MEI', 'ATA']
+        .filter(pos => lineup.bench?.[pos])
+        .map(pos => {
+          const p = pMap[lineup.bench[pos]];
+          if (!p) return null;
+          const lux = lineup.luxurySubId === p.id ? ' ⭐' : '';
+          return `${pos}: ${p.name}${lux}`;
+        }).filter(Boolean);
+      if (benchLines.length) {
+        lines.push('');
+        lines.push(`*BANCO:* ${benchLines.join(' | ')}`);
+      }
+      return lines.join('\n');
+    }
+
+    function openShareLineupModal() {
+      const txt = buildShareLineupText();
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-black text-white">📤 Compartilhar Escalação</div>
+            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#12261D] text-slate-300 font-black">×</button>
+          </div>
+          <pre class="p-3 rounded-2xl bg-[#07110D] border border-[#1E332A] text-[11px] text-slate-200 whitespace-pre-wrap font-sans max-h-60 overflow-y-auto">${esc(txt)}</pre>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="shareLineupWhatsApp()" class="py-2.5 rounded-2xl bg-emerald-500 text-[#06110C] font-black text-xs">💬 WhatsApp ↗</button>
+            <button type="button" onclick="copyTextSafe(buildShareLineupText(), '📋 Escalação copiada!')" class="py-2.5 rounded-2xl bg-[#12261D] border border-emerald-500/35 text-emerald-300 font-black text-xs">📋 Copiar Texto</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function shareLineupWhatsApp() {
+      const url = `https://wa.me/?text=${encodeURIComponent(buildShareLineupText())}`;
+      window.open(url, '_blank', 'noopener');
     }
 
     function openPlayerDetailModal(pid) {
@@ -1512,65 +1845,45 @@
       `);
     }
 
-    function openCreateLeagueModal() {
-      openModal(`
-        <form onsubmit="handleCreateLeague(event)" class="space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="text-sm font-black text-white">🏆 Nova Liga — ${COMPETITIONS[activeCompId].short}</div>
-            <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#12261D] text-slate-300 font-black">×</button>
-          </div>
-          <input id="new-lg-name" required maxlength="28" placeholder="Nome da Liga (ex: Resenha 2027)" class="w-full px-3 py-2.5 rounded-xl bg-[#07110D] border border-[#1E332A] text-xs text-white outline-none" />
-          <select id="new-lg-type" class="w-full px-3 py-2.5 rounded-xl bg-[#07110D] border border-[#1E332A] text-xs text-white outline-none">
-            ${Object.entries(LEAGUE_TYPES).map(([k, v]) => `<option value="${k}">${v.name} — ${v.desc}</option>`).join('')}
-          </select>
-          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 text-[#06110C] font-black text-xs">Criar Liga e Gerar Código</button>
-        </form>
-      `);
-    }
+    // =========================================================================
+    // [PARTE 2 - MERCADO, MAIS ESCALADOS, COMPARADOR, TABELA, JOGOS E ESPN]
+    // =========================================================================
+    const normStr = (s) => String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
-    async function handleCreateLeague(ev) {
-      ev.preventDefault();
-      const name = document.getElementById('new-lg-name')?.value?.trim();
-      const type = document.getElementById('new-lg-type')?.value || 'pontos';
-      if (!name) return;
-      const code = Math.random().toString(36).slice(2, 8).toUpperCase();
-      const lg = {
-        id: `lg_${Date.now()}_${code}`,
-        code,
-        name,
-        type,
-        compId: activeCompId,
-        ownerUid: state.currentUser.uid,
-        members: [state.currentUser.uid],
-        createdAt: Date.now()
-      };
-      await saveLeagueCloud(lg);
-      closeModal();
-      showToast(`🏆 Liga criada! Código: ${code}`, 'success');
-      renderApp();
-    }
-
-    async function joinLeagueByCode(ev) {
-      ev.preventDefault();
-      const input = document.getElementById('join-lg-code');
-      const code = (input?.value || '').trim().toUpperCase();
-      if (!code) return;
-      const lg = Object.values(state.leagues).find(l => l.code === code);
-      if (!lg) return showToast('Código de liga não encontrado.', 'error');
-      if (!lg.members.includes(state.currentUser.uid)) {
-        lg.members.push(state.currentUser.uid);
-        await saveLeagueCloud(lg);
+    async function espnFetchJson(path) {
+      const cleanPath = path.startsWith('/') ? path : `/${path}`;
+      const urls = [
+        `https://site.web.api.espn.com${cleanPath}`,
+        `https://site.api.espn.com${cleanPath}`,
+        `https://corsproxy.io/?${encodeURIComponent(`https://site.api.espn.com${cleanPath}`)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://site.api.espn.com${cleanPath}`)}`
+      ];
+      let lastErr = null;
+      for (const url of urls) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 9000);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) {
+            lastErr = new Error(`HTTP ${res.status}`);
+            continue;
+          }
+          const json = await res.json();
+          if (json && typeof json === 'object') return json;
+        } catch (err) {
+          clearTimeout(timer);
+          lastErr = err;
+        }
       }
-      if (input) input.value = '';
-      activeCompId = lg.compId || activeCompId;
-      showToast(`✅ Você entrou na liga ${lg.name}!`, 'success');
-      renderApp();
+      throw lastErr || new Error('ESPN indisponível no momento');
     }
-
-    // =========================================================================
-    // 11. INTEGRAÇÃO ESPN (TABELA, JOGOS, ELENCOS, PROVÁVEIS) + ANTIGRAVITY
-    // =========================================================================
-    const normStr = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
     function matchClubCodeFromEspn(espnTeam, cid = activeCompId) {
       const st = getCompState(cid)?.standings || getStandingsSeed(cid);
@@ -1588,9 +1901,7 @@
       state.espnSyncLog = `⏳ Buscando classificação de ${COMPETITIONS[activeCompId].name} na ESPN...`;
       renderApp();
       try {
-        const res = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const data = await espnFetchJson(`/apis/v2/sports/soccer/${slug}/standings`);
         const entries = data?.children?.[0]?.standings?.entries || data?.standings?.entries || [];
         if (!entries.length) throw new Error('Tabela vazia na ESPN.');
 
@@ -1624,349 +1935,52 @@
         showToast('✅ Classificação sincronizada pela ESPN!', 'success');
       } catch (err) {
         state.espnSyncLog = `⚠️ Não foi possível ler a tabela agora (${err.message}).`;
-        showToast('Erro ao consultar ESPN.', 'warn');
+        showToast('Erro ao consultar tabela na ESPN.', 'warn');
       }
       renderApp();
+    }
+
+    function mapEspnEventToMatch(ev, cid, roundNum, idx = 0) {
+      const c = ev.competitions?.[0];
+      const homeC = c?.competitors?.find(x => x.homeAway === 'home');
+      const awayC = c?.competitors?.find(x => x.homeAway === 'away');
+      const stateType = c?.status?.type?.state || '';
+      const completed = Boolean(c?.status?.type?.completed);
+      const hasScore = completed || stateType === 'in';
+      const dt = new Date(ev.date);
+      const dateLabel = Number.isNaN(dt.getTime())
+        ? `Rodada ${roundNum}`
+        : dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const goals = (c?.details || [])
+        .filter(d => d.scoringPlay)
+        .map(d => {
+          const who = d.athletesInvolved?.[0]?.shortName || d.athletesInvolved?.[0]?.displayName || '';
+          const min = d.clock?.displayValue || '';
+          return who ? `${who} ${min}`.trim() : '';
+        })
+        .filter(Boolean)
+        .slice(0, 8)
+        .join(' • ');
+
+      return {
+        id: `${cid}_r${roundNum}_espn_${ev.id || idx}`,
+        espnId: ev.id || null,
+        home: matchClubCodeFromEspn(homeC?.team, cid),
+        away: matchClubCodeFromEspn(awayC?.team, cid),
+        homeScore: hasScore && homeC?.score !== undefined ? Number(homeC.score) : null,
+        awayScore: hasScore && awayC?.score !== undefined ? Number(awayC.score) : null,
+        completed,
+        date: dateLabel,
+        timestamp: dt.getTime() || 0,
+        included: true,
+        status: c?.status?.type?.shortDetail || (completed ? 'Final' : 'Agendado'),
+        goalsSummary: goals
+      };
     }
 
     async function syncRoundFixturesFromEspn(roundNum, dayOffset = 0) {
+      const comp = getCompState();
+      const targetR = roundNum || comp.round;
       const slug = COMPETITIONS[activeCompId].espnSlug;
       const now = new Date(Date.now() + dayOffset * 86400000);
-      const d1 = new Date(now.getTime() - 4 * 86400000);
-      const d2 = new Date(now.getTime() + 6 * 86400000);
-      const fmt = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-      state.espnSyncLog = `⏳ Buscando jogos (${fmt(d1)}–${fmt(d2)}) na ESPN...`;
-      renderApp();
-      try {
-        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${fmt(d1)}-${fmt(d2)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const events = data?.events || [];
-        if (!events.length) {
-          state.espnSyncLog = `ℹ️ Nenhum jogo encontrado na ESPN entre ${fmt(d1)} e ${fmt(d2)}. Use ◀ -7d / +7d ▶.`;
-          showToast('Nenhum jogo nesta janela de datas.', 'warn');
-          renderApp();
-          return;
-        }
-
-        const mapped = events.map((ev, i) => {
-          const c = ev.competitions?.[0];
-          const homeC = c?.competitors?.find(x => x.homeAway === 'home');
-          const awayC = c?.competitors?.find(x => x.homeAway === 'away');
-          const completed = Boolean(c?.status?.type?.completed);
-          const dt = new Date(ev.date);
-          const dateLabel = Number.isNaN(dt.getTime()) ? 'ESPN' : dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-          return {
-            id: `${activeCompId}_r${roundNum}_espn_${ev.id || i}`,
-            espnId: ev.id || null,
-            home: matchClubCodeFromEspn(homeC?.team),
-            away: matchClubCodeFromEspn(awayC?.team),
-            homeScore: homeC?.score !== undefined && (completed || c?.status?.type?.state === 'in') ? Number(homeC.score) : null,
-            awayScore: awayC?.score !== undefined && (completed || c?.status?.type?.state === 'in') ? Number(awayC.score) : null,
-            completed,
-            date: dateLabel,
-            included: true,
-            status: c?.status?.type?.shortDetail || (completed ? 'Final' : 'Agendado')
-          };
-        });
-
-        const entry = getRoundConfigEntry(activeCompId, roundNum);
-        entry.matches = mapped;
-        entry.updatedAt = Date.now();
-        if (roundNum === getCompState().round) getCompState().matches = mapped;
-        await saveMetaCloud();
-        state.espnSyncLog = `✅ ${mapped.length} jogos carregados da ESPN para a R${roundNum}!`;
-        showToast(`📡 ${mapped.length} jogos carregados!`, 'success');
-      } catch (err) {
-        state.espnSyncLog = `⚠️ Falha ao carregar jogos da ESPN (${err.message}).`;
-        showToast('Erro ao buscar jogos na ESPN.', 'warn');
-      }
-      renderApp();
-    }
-
-    async function syncEspnRosters() {
-      const slug = COMPETITIONS[activeCompId].espnSlug;
-      state.espnSyncLog = '⏳ Sincronizando elencos reais da ESPN...';
-      renderApp();
-      try {
-        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const teams = data?.sports?.[0]?.leagues?.[0]?.teams?.map(t => t.team) || [];
-        const comp = getCompState();
-        let added = 0;
-        let nextId = Math.max(1, ...comp.players.map(p => p.id)) + 1;
-
-        for (const tm of teams.slice(0, 12)) {
-          try {
-            const rRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams/${tm.id}/roster`);
-            if (!rRes.ok) continue;
-            const rData = await rRes.json();
-            const clubCode = matchClubCodeFromEspn(tm);
-            const existingNames = new Set(comp.players.filter(p => p.club === clubCode).map(p => normStr(p.name)));
-            (rData.athletes || []).slice(0, 14).forEach(a => {
-              const nm = a.displayName || a.fullName;
-              if (!nm || existingNames.has(normStr(nm))) return;
-              const pAbbr = String(a.position?.abbreviation || 'M').toUpperCase();
-              const pos = pAbbr.includes('G') ? 'GOL' : pAbbr.includes('D') ? (added % 2 ? 'ZAG' : 'LAT') : pAbbr.includes('F') ? 'ATA' : 'MEI';
-              const price = 7.5;
-              comp.players.push({
-                id: nextId++, name: nm, pos, club: clubCode, price,
-                status: 'PROVAVEL', statusNote: 'Elenco ESPN', avgPoints: 0, lastPoints: 0, lastVar: 0,
-                games: 0, mpv: calcMpv(price, 0, 0), history: [], scoutTotals: {}
-              });
-              existingNames.add(normStr(nm));
-              added++;
-            });
-          } catch (_) {}
-        }
-        await saveMetaCloud();
-        state.espnSyncLog = `✅ Elencos sincronizados! ${added} atletas novos adicionados.`;
-        showToast(`👥 ${added} atletas importados da ESPN!`, 'success');
-      } catch (err) {
-        state.espnSyncLog = `⚠️ Erro ao sincronizar elencos (${err.message}).`;
-        showToast('Erro ao sincronizar elencos.', 'warn');
-      }
-      renderApp();
-    }
-
-    async function syncProbablesFromEspn() {
-      const comp = getCompState();
-      const slug = COMPETITIONS[activeCompId].espnSlug;
-      state.espnSyncLog = '⏳ Analisando últimas escalações na ESPN para atualizar Prováveis...';
-      renderApp();
-      try {
-        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const events = (data?.events || []).slice(0, 10);
-        const starterNames = new Set();
-        const subNames = new Set();
-        const redCardNames = new Set();
-
-        for (const ev of events) {
-          try {
-            const sRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${ev.id}`);
-            if (!sRes.ok) continue;
-            const sData = await sRes.json();
-            (sData.rosters || []).forEach(r => {
-              (r.roster || []).forEach(a => {
-                const nm = normStr(a.athlete?.displayName || '');
-                if (!nm) return;
-                if (a.starter) starterNames.add(nm);
-                else subNames.add(nm);
-              });
-            });
-            (sData.keyEvents || []).forEach(ke => {
-              const txt = String(ke.type?.text || '').toLowerCase();
-              if (txt.includes('red card')) {
-                (ke.participants || []).forEach(pt => redCardNames.add(normStr(pt.athlete?.displayName || '')));
-              }
-            });
-          } catch (_) {}
-        }
-
-        let updated = 0;
-        comp.players.forEach(p => {
-          const nm = normStr(p.name);
-          const last = nm.split(' ').slice(-1)[0];
-          const matchSet = (set) => [...set].some(x => x === nm || (last.length > 3 && x.includes(last)));
-          if (matchSet(redCardNames)) {
-            p.status = 'SUSPENSO';
-            p.statusNote = 'Expulso no último jogo (ESPN)';
-            updated++;
-          } else if (matchSet(starterNames)) {
-            p.status = 'PROVAVEL';
-            p.statusNote = 'Titular no último jogo (ESPN)';
-            updated++;
-          } else if (matchSet(subNames)) {
-            p.status = 'DUVIDA';
-            p.statusNote = 'Começou no banco (ESPN)';
-            updated++;
-          }
-        });
-        await saveMetaCloud();
-        state.espnSyncLog = `✅ Prováveis atualizados via ESPN (${updated} atletas revisados).`;
-        showToast(`🩺 ${updated} status atualizados pela ESPN!`, 'success');
-      } catch (err) {
-        state.espnSyncLog = `⚠️ Erro ao atualizar prováveis (${err.message}).`;
-        showToast('Erro ao consultar prováveis na ESPN.', 'warn');
-      }
-      renderApp();
-    }
-
-    function copyAntigravityPrompt() {
-      const comp = getCompState();
-      const clubs = (comp.standings || []).map(c => `${c.name} (${c.code})`).join(', ');
-      const prompt = `Pesquise notícias recentes, coletivas e listas de relacionados da Rodada ${comp.round} da ${COMPETITIONS[activeCompId].name} para os clubes: ${clubs}.\nRetorne APENAS um JSON puro no formato:\n[{"name":"Nome do Jogador","club":"SIGLA","status":"PROVAVEL|DUVIDA|LESIONADO|SUSPENSO","note":"Motivo curto (ex: Viajou / Poupado / Lesão muscular)"}]`;
-      copyTextSafe(prompt, '📋 Prompt do Antigravity copiado!');
-    }
-
-    function fillAntigravityExample() {
-      const comp = getCompState();
-      const sample = comp.players.slice(0, 3).map((p, i) => ({
-        name: p.name,
-        club: p.club,
-        status: i === 0 ? 'PROVAVEL' : i === 1 ? 'DUVIDA' : 'LESIONADO',
-        note: i === 0 ? 'Treinou normalmente e viajou com o elenco' : i === 1 ? 'Poupado no último treino (dúvida)' : 'Desfalque confirmado pelo DM'
-      }));
-      const el = document.getElementById('ag-json-input');
-      if (el) el.value = JSON.stringify(sample, null, 2);
-      showToast('🧪 Exemplo preenchido! Clique em "Aplicar JSON".', 'info');
-    }
-
-    async function applyAntigravityJson(raw) {
-      if (!raw || !raw.trim()) return showToast('Cole um JSON primeiro.', 'warn');
-      try {
-        const cleaned = raw.trim().replace(/^\x60\x60\x60json/i, '').replace(/^\x60\x60\x60/, '').replace(/\x60\x60\x60$/, '').trim();
-        const arr = JSON.parse(cleaned);
-        if (!Array.isArray(arr)) throw new Error('O JSON precisa ser uma lista [ ... ]');
-        const comp = getCompState();
-        let hits = 0;
-        arr.forEach(item => {
-          const target = normStr(item.name || '');
-          const club = String(item.club || '').toUpperCase();
-          const st = String(item.status || 'PROVAVEL').toUpperCase();
-          const p = comp.players.find(pl => (club ? pl.club === club : true) && (normStr(pl.name) === target || normStr(pl.name).includes(target) || target.includes(normStr(pl.name))));
-          if (p && STATUS_INFO[st]) {
-            p.status = st;
-            p.statusNote = String(item.note || '').slice(0, 90);
-            hits++;
-          }
-        });
-        await saveMetaCloud();
-        state.espnSyncLog = `✅ Relatório Antigravity aplicado: ${hits}/${arr.length} atletas atualizados.`;
-        showToast(`✅ ${hits} atletas atualizados via Antigravity!`, 'success');
-        renderApp();
-      } catch (err) {
-        showToast(`JSON inválido: ${err.message}`, 'error');
-      }
-    }
-
-    function handleAntigravityFile(ev) {
-      const file = ev?.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const el = document.getElementById('ag-json-input');
-        if (el) el.value = String(reader.result || '');
-        applyAntigravityJson(String(reader.result || ''));
-      };
-      reader.readAsText(file);
-    }
-
-    // =========================================================================
-    // 12. MESA DE REVISÃO DE SCOUTS, PARCIAIS AO VIVO E FECHAMENTO DE RODADA
-    // =========================================================================
-    function createEmptyScoutRow() {
-      const row = { played: false };
-      SCOUT_META.forEach(m => { row[m.key] = 0; });
-      return row;
-    }
-
-    function ensureReviewScouts(cid = activeCompId) {
-      if (!state.reviewScoutsByComp[cid]) state.reviewScoutsByComp[cid] = {};
-      const map = state.reviewScoutsByComp[cid];
-      (getCompState(cid)?.players || []).forEach(p => {
-        if (!map[p.id]) map[p.id] = createEmptyScoutRow();
-      });
-      return map;
-    }
-
-    async function pullEspnScouts() {
-      const comp = getCompState();
-      const selRound = state.managerRoundByComp[activeCompId] || comp.round;
-      const entry = getRoundConfigEntry(activeCompId, selRound);
-      const validMatches = (entry.matches || []).filter(m => m.included !== false);
-      const slug = COMPETITIONS[activeCompId].espnSlug;
-      const review = ensureReviewScouts();
-      Object.keys(review).forEach(k => { review[k] = createEmptyScoutRow(); });
-
-      const espnMatches = validMatches.filter(m => m.espnId);
-      if (!espnMatches.length) {
-        state.espnSyncLog = `⚠️ Nenhum jogo da R${selRound} tem ID da ESPN ainda. Vá em 📅 Rodada → "Carregar Jogos (ESPN)" primeiro (ou use Prévia Simulada).`;
-        showToast('Carregue os jogos na aba 📅 Rodada primeiro.', 'warn');
-        renderApp();
-        return;
-      }
-
-      state.espnSyncLog = `⏳ Puxando scouts de ${espnMatches.length} jogos válidos da R${selRound} na ESPN...`;
-      renderApp();
-
-      let matchedPlayers = 0;
-      for (const m of espnMatches) {
-        try {
-          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${m.espnId}`);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const findP = (name, clubCode) => {
-            const n = normStr(name);
-            const last = n.split(' ').slice(-1)[0];
-            return comp.players.find(p => (!clubCode || p.club === clubCode) && (normStr(p.name) === n || (last.length > 3 && normStr(p.name).includes(last))));
-          };
-
-          (data.rosters || []).forEach(r => {
-            const cCode = matchClubCodeFromEspn(r.team);
-            const oppGoals = cCode === m.home ? Number(m.awayScore || 0) : Number(m.homeScore || 0);
-            (r.roster || []).forEach(a => {
-              const p = findP(a.athlete?.displayName || '', cCode);
-              if (!p) return;
-              const played = Boolean(a.starter || a.subbedIn);
-              if (!played) return;
-              review[p.id].played = true;
-              matchedPlayers++;
-              const stMap = {};
-              (a.stats || []).forEach(s => { stMap[s.name] = Number(s.value) || 0; });
-              review[p.id].G  += stMap.totalGoals || 0;
-              review[p.id].A  += stMap.goalAssists || 0;
-              review[p.id].FD += stMap.shotsOnTarget || 0;
-              review[p.id].FF += Math.max(0, (stMap.totalShots || 0) - (stMap.shotsOnTarget || 0));
-              review[p.id].FS += stMap.foulsSuffered || 0;
-              review[p.id].FC += stMap.foulsCommitted || 0;
-              review[p.id].DE += stMap.saves || 0;
-              review[p.id].CA += stMap.yellowCards || 0;
-              review[p.id].CV += stMap.redCards || 0;
-              if (p.pos === 'GOL') review[p.id].GS += oppGoals;
-              if ((p.pos === 'GOL' || p.pos === 'LAT' || p.pos === 'ZAG') && oppGoals === 0) review[p.id].SG = 1;
-            });
-          });
-
-          // Eventos especiais (DP, PP, FT, GC)
-          (data.keyEvents || []).forEach(ke => {
-            const txt = `${ke.type?.text || ''} ${ke.text || ''}`.toLowerCase();
-            const firstPart = ke.participants?.[0]?.athlete?.displayName;
-            const p = firstPart ? findP(firstPart, null) : null;
-            if (!p) return;
-            review[p.id].played = true;
-            if (txt.includes('penalty') && (txt.includes('missed') || txt.includes('saved'))) review[p.id].PP += 1;
-            if (txt.includes('own goal')) review[p.id].GC += 1;
-            if (txt.includes('woodwork') || txt.includes('crossbar') || txt.includes('post')) review[p.id].FT += 1;
-          });
-        } catch (_) {}
-      }
-
-      state.espnSyncLog = `✅ Scouts da R${selRound} carregados (${matchedPlayers} atuações mapeadas em ${espnMatches.length} jogos válidos).`;
-      showToast(`⚡ Scouts da R${selRound} importados!`, 'success');
-      renderApp();
-    }
-
-    function generateSimulatedPreviewScouts() {
-      const comp = getCompState();
-      const selRound = state.managerRoundByComp[activeCompId] || comp.round;
-      const entry = getRoundConfigEntry(activeCompId, selRound);
-      const validClubs = new Set();
-      (entry.matches || []).filter(m => m.included !== false).forEach(m => { validClubs.add(m.home); validClubs.add(m.away); });
-      const review = ensureReviewScouts();
-
-      comp.players.forEach(p => {
-        const sc = createEmptyScoutRow();
-        if (!validClubs.has(p.club) || p.status === 'LESIONADO' || p.status === 'SUSPENSO') {
-          review[p.id] = sc;
-          return;
-        }
-        sc.played = Math.random() > 0.12;
-        if (!sc.played) { review[p.id] = sc; return; }
-        if (p.pos === 'GOL') {
-          sc.DE = Math.floor(Math.random() * 6);
-          sc.GS = Math.floor(Math.random() * 3);
-          sc
+      const d1 = new Date
